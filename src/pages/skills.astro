@@ -1,0 +1,58 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { rosaskills, repoUrl } from '../data/rosaskills';
+
+// Skills come from the rosaskills repo at build time (see src/data/rosaskills.ts)
+const skills = await rosaskills();
+---
+<BaseLayout title="Skills" description="Claude skills built and shared by Mehmet Faruk Gül, ready to install in Claude and Claude Code.">
+  <h1 class="page-title">Skills</h1>
+  <p class="lede intro">
+    Claude skills I’ve built and shared. Each one is a folder in <a href={repoUrl} rel="noopener">rosaskills</a>, ready to install.
+  </p>
+
+  {skills && skills.length > 0 ? (
+    <ul class="skills">
+      {skills.map((s) => (
+        <li>
+          <a class="card" href={s.url} rel="noopener">
+            <span class="name">{s.name}</span>
+            <span class="desc">{s.description}</span>
+            <span class="more">View on GitHub →</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  ) : (
+    <p class="fallback">The list couldn’t be loaded right now. See all skills on <a href={repoUrl} rel="noopener">GitHub</a>.</p>
+  )}
+
+  <section class="install" aria-labelledby="install">
+    <h2 id="install">How to install</h2>
+    <ul>
+      <li><strong>Claude app or claude.ai:</strong> zip the skill’s folder and upload it under Settings → Capabilities → Skills.</li>
+      <li><strong>Claude Code:</strong> copy the folder into <code>~/.claude/skills/</code>, or <code>.claude/skills/</code> inside a project.</li>
+    </ul>
+  </section>
+</BaseLayout>
+
+<style>
+  .page-title { font-size: 2rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; margin-bottom: 0.75rem; }
+  .intro { margin-bottom: 2rem; }
+  .skills { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); gap: 0.9rem; }
+  .card {
+    display: flex; flex-direction: column; gap: 0.5rem; height: 100%;
+    padding: 1.1rem 1.2rem; border: 1px solid var(--rule); border-radius: 16px;
+    background: var(--surface); color: var(--ink); text-decoration: none;
+    transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .card:hover { transform: translateY(-2px); border-color: var(--accent); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08); }
+  .name { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 700; font-size: 1.05rem; color: var(--accent); }
+  .desc { color: var(--ink-soft); line-height: 1.5; }
+  .more { margin-top: auto; padding-top: 0.4rem; font-size: 0.9rem; font-weight: 600; }
+  .fallback { color: var(--muted); }
+  .install { margin-top: 2.5rem; padding: 1.1rem 1.3rem; border: 1px solid var(--rule); border-radius: 16px; max-width: var(--measure); }
+  .install h2 { font-size: 1.1rem; margin-bottom: 0.6rem; }
+  .install ul { padding-left: 1.2rem; display: grid; gap: 0.4rem; color: var(--ink-soft); }
+  .install code { background: var(--surface); border: 1px solid var(--rule); padding: 0.05rem 0.3rem; border-radius: 4px; }
+</style>
