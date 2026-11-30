@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Daily rebuild so new skills in mifarosa/rosaskills show up on /skills
+  schedule:
+    - cron: '23 4 * * *'
 
 permissions:
   contents: read
@@ -21,6 +24,8 @@ jobs:
       - uses: actions/checkout@v7
       # Official Astro action: installs deps, builds, uploads the dist/ artifact
       - uses: withastro/action@v6
+        env:
+          GITHUB_TOKEN: ${{ github.token }} # avoids the shared rate limit when listing rosaskills
         with:
           node-version: 22
 
