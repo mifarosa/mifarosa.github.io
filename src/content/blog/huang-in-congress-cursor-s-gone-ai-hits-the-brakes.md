@@ -2,6 +2,9 @@
 title: Huang in Congress, Cursor's gone, AI hits the brakes
 description: "Captain, it's Wednesday: what happened in tech since last Wednesday, plus the week's best reads."
 date: 2026-12-03
+tags:
+  - what a week huh?
+  - captain it's wednesday
 lang: en
 draft: false
 ---
