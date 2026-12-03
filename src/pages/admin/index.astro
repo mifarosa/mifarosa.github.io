@@ -1,7 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { goatcounterUrl, adminApiUrl } from '../../data/analytics';
+import { goatcounterUrl, adminApiUrl, terminalServerUrl, statusExtraChecks } from '../../data/analytics';
 
 // Private admin panel: not linked anywhere, not indexed and not counted itself.
 // Sign-in goes through the admin worker (worker/) with GitHub; only the site owner gets in.
@@ -30,6 +30,15 @@ const posts = (await getCollection('blog'))
 // Unfiltered photo posts, drafts included, newest first
 const shots = (await getCollection('unfiltered'))
   .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf() || b.id.localeCompare(a.id));
+// Sites checked on the Durum tab: every app on a mifarosa.com subdomain, plus extra checks
+const checks = [
+  { name: 'mifarosa.com', url: 'https://mifarosa.com/' },
+  ...(await getCollection('projects'))
+    .filter((p) => p.data.demo && /^https:\/\/[\w-]+\.mifarosa\.com/.test(p.data.demo))
+    .sort((a, b) => a.data.title.localeCompare(b.data.title))
+    .map((p) => ({ name: p.data.title, url: p.data.demo as string })),
+  ...statusExtraChecks,
+];
 const dateFmt = (d: Date) => d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' });
 ---
 <BaseLayout title="Admin" lang="tr" noindex track={false}>
@@ -54,6 +63,8 @@ const dateFmt = (d: Date) => d.toLocaleDateString('tr-TR', { day: 'numeric', mon
       <button type="button" class="tab" data-tab="stats" aria-current="page">İstatistikler</button>
       <button type="button" class="tab" data-tab="posts">Blog yazıları</button>
       <button type="button" class="tab" data-tab="shots">Paylaşımlar</button>
+      <button type="button" class="tab" data-tab="health">Durum</button>
+      <button type="button" class="tab" data-tab="term">Terminal</button>
       <a class="tab" href="/admin/cms/">İçerik düzenle <span aria-hidden="true">↗</span></a>
     </nav>
 
@@ -149,6 +160,38 @@ const dateFmt = (d: Date) => d.toLocaleDateString('tr-TR', { day: 'numeric', mon
         <p class="lede">Henüz paylaşım yok. "Yeni paylaşım" ile fotoğraf ekle; yayınlayınca site 1–2 dakikada güncellenir.</p>
       )}
       <p class="hint">Fotoğraflar yüklenirken küçültülür ve WebP'ye çevrilir; içlerindeki konum (GPS) bilgisi silinir.</p>
+    </div>
+
+    <div id="tab-health" hidden data-server={terminalServerUrl} data-checks={JSON.stringify(checks)}>
+      <div class="health-head">
+        <h2>Sunucu</h2>
+        <button type="button" id="health-refresh" class="ghost small">Yenile</button>
+      </div>
+      <div id="server-card" class="server-card"><p class="muted">Yükleniyor…</p></div>
+      <h2>Uygulamalar</h2>
+      <ul id="checks" class="checks">
+        {checks.map((c) => (
+          <li data-url={c.url}>
+            <span class="dot" aria-hidden="true"></span>
+            <a href={c.url} rel="noopener">{c.name}</a>
+            <span class="check-host">{new URL(c.url).host}</span>
+            <span class="check-result">…</span>
+          </li>
+        ))}
+      </ul>
+      <p class="hint">Uygulamalar tarayıcından kontrol edilir; yeşil, sitenin yanıt verdiği anlamına gelir. Sunucu bilgileri terminal servisinden gelir (kurulum: <code>server/terminal/README.md</code>).</p>
+    </div>
+
+    <div id="tab-term" hidden data-server={terminalServerUrl}>
+      <form id="term-login" class="term-login" autocomplete="off">
+        <label for="term-code">Doğrulama kodu</label>
+        <input id="term-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="123456" autocomplete="one-time-code" required />
+        <button type="submit" class="button">Bağlan</button>
+        <button type="button" id="term-close" class="ghost small" hidden>Bağlantıyı kes</button>
+        <span id="term-status" class="term-status" aria-live="polite"></span>
+      </form>
+      <div id="term-screen" class="term-screen" hidden></div>
+      <p class="hint">Telefonundaki doğrulama uygulamasından 6 haneli kodu yaz. Bağlantı <code>{terminalServerUrl ? new URL(terminalServerUrl).host : 'kurulmadı'}</code> sunucusuna şifreli gider; 30 dakika işlem yapılmazsa kapanır.</p>
     </div>
 
     <div class="settings">
@@ -267,10 +310,15 @@ const dateFmt = (d: Date) => d.toLocaleDateString('tr-TR', { day: 'numeric', mon
     $('tab-stats').hidden = name !== 'stats';
     $('tab-posts').hidden = name !== 'posts';
     $('tab-shots').hidden = name !== 'shots';
+    $('tab-health').hidden = name !== 'health';
+    $('tab-term').hidden = name !== 'term';
     // The date range only applies to stats and read counts
-    document.querySelector('.toolbar').hidden = name === 'shots';
-    $('status').hidden = name === 'shots';
+    const ranged = name === 'stats' || name === 'posts';
+    document.querySelector('.toolbar').hidden = !ranged;
+    $('status').hidden = !ranged;
     store.set(TAB_KEY, name);
+    // admin-server.ts loads the Durum and Terminal tabs when they're first shown
+    document.dispatchEvent(new CustomEvent('admin:tab', { detail: name }));
   }
 
   // ---------- Rendering ----------
@@ -444,7 +492,8 @@ const dateFmt = (d: Date) => d.toLocaleDateString('tr-TR', { day: 'numeric', mon
   $('login-btn')?.addEventListener('click', signIn);
 
   document.querySelectorAll('.tab[data-tab]').forEach((t) => t.addEventListener('click', () => showTab(t.dataset.tab)));
-  showTab(store.get(TAB_KEY) === 'posts' ? 'posts' : 'stats');
+  // Terminal isn't reopened on reload: it needs a fresh code anyway
+  showTab(['posts', 'shots', 'health'].includes(store.get(TAB_KEY)) ? store.get(TAB_KEY) : 'stats');
 
   document.querySelectorAll('.ranges button').forEach((b) => b.addEventListener('click', () => {
     days = Number(b.dataset.days);
@@ -465,6 +514,11 @@ const dateFmt = (d: Date) => d.toLocaleDateString('tr-TR', { day: 'numeric', mon
   skip.addEventListener('change', () => (skip.checked ? store.set('skipgc', 't') : store.del('skipgc')));
 
   load();
+</script>
+
+<script>
+  import { initAdminServer } from '../../scripts/admin-server';
+  initAdminServer();
 </script>
 
 <style>
@@ -603,5 +657,59 @@ const dateFmt = (d: Date) => d.toLocaleDateString('tr-TR', { day: 'numeric', mon
     .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .lists { grid-template-columns: 1fr; }
     .chart { height: 9rem; }
+  }
+
+</style>
+
+<style is:global>
+  /* Durum and Terminal tabs: their content is built by src/scripts/admin-server.ts, so not scoped */
+  /* Durum */
+  #tab-health h2 { font-size: 1.05rem; margin: 0 0 0.6rem; }
+  #tab-health .health-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  #tab-health .server-card { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 1rem 1.1rem; margin-bottom: 1.5rem; }
+  #tab-health .server-card > p { margin: 0; }
+  #tab-health .server-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.6rem; margin-bottom: 0.9rem; }
+  #tab-health .server-head .muted { font-size: 0.9rem; }
+  #tab-health .muted { color: var(--muted); }
+  #tab-health .dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--rule); flex: none; display: inline-block; }
+  #tab-health .dot.ok { background: #2ea86b; box-shadow: 0 0 0 3px rgba(46, 168, 107, 0.18); }
+  #tab-health .dot.warn { background: #e0a019; box-shadow: 0 0 0 3px rgba(224, 160, 25, 0.18); }
+  #tab-health .dot.bad { background: #d6455d; box-shadow: 0 0 0 3px rgba(214, 69, 93, 0.18); }
+  #tab-health .meters { display: grid; gap: 0.55rem; }
+  #tab-health .meter { display: grid; grid-template-columns: 3rem 1fr auto; align-items: center; gap: 0.75rem; font-size: 0.9rem; }
+  #tab-health .meter-label { color: var(--muted); }
+  #tab-health .meter-bar { height: 0.5rem; background: var(--bg); border-radius: 99px; overflow: hidden; }
+  #tab-health .meter-bar span { display: block; height: 100%; background: #2ea86b; border-radius: inherit; }
+  #tab-health .meter[data-level='warn'] .meter-bar span { background: #e0a019; }
+  #tab-health .meter[data-level='bad'] .meter-bar span { background: #d6455d; }
+  #tab-health .meter-text { font-variant-numeric: tabular-nums; min-width: 7.5rem; text-align: right; }
+  #tab-health .services { list-style: none; padding: 0.8rem 0 0; margin: 0.9rem 0 0; border-top: 1px solid var(--rule); display: grid; gap: 0.4rem; }
+  #tab-health .services li { display: flex; align-items: center; gap: 0.6rem; font-size: 0.92rem; }
+  #tab-health .checks { list-style: none; padding: 0; margin: 0; background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; }
+  #tab-health .checks li { display: flex; align-items: center; gap: 0.7rem; padding: 0.65rem 1rem; border-top: 1px solid var(--rule); }
+  #tab-health .checks li:first-child { border-top: 0; }
+  #tab-health .checks a { font-weight: 700; color: var(--ink); text-decoration: none; }
+  #tab-health .checks a:hover { color: var(--accent); }
+  #tab-health .check-host { color: var(--muted); font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #tab-health .check-result { margin-left: auto; font-size: 0.88rem; font-variant-numeric: tabular-nums; color: var(--ink-soft); white-space: nowrap; }
+  @media (max-width: 520px) { #tab-health .check-host { display: none; } #tab-health .meter-text { min-width: 0; } }
+
+  /* Terminal */
+  #tab-term [hidden] { display: none !important; }
+  #tab-term .term-login { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.8rem; margin-bottom: 1rem; }
+  #tab-term .term-login label { font-weight: 700; }
+  #tab-term .term-login input {
+    width: 8.5rem; font: inherit; font-family: 'Atkinson Hyperlegible Mono', ui-monospace, monospace; font-size: 1.15rem;
+    letter-spacing: 0.25em; padding: 0.45rem 0.7rem; border: 1px solid var(--rule); border-radius: 8px;
+    background: var(--surface); color: var(--ink);
+  }
+  #tab-term .term-login input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  #tab-term .term-login .button { margin: 0; }
+  #tab-term .term-status { font-size: 0.92rem; color: var(--muted); }
+  #tab-term .term-status[data-state='ok'] { color: #2ea86b; font-weight: 700; }
+  #tab-term .term-status[data-state='bad'] { color: #d6455d; }
+  #tab-term .term-screen {
+    height: min(65vh, 560px); background: #14161b; border-radius: 12px; padding: 0.6rem 0.4rem 0.6rem 0.7rem;
+    border: 1px solid #2b2f38; overflow: hidden;
   }
 </style>

@@ -1,0 +1,16 @@
+# Installed to /etc/systemd/system/ by install.sh, which fills in the user and folder.
+[Unit]
+Description=Rosa terminal bridge (mifarosa.com admin shell)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=__USER__
+WorkingDirectory=__DIR__
+EnvironmentFile=/etc/rosa-terminal.env
+ExecStart=/usr/bin/node __DIR__/index.js
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
