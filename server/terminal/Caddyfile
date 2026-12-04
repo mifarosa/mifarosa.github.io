@@ -1,0 +1,4 @@
+# Appended to /etc/caddy/Caddyfile by install.sh. Caddy gets the HTTPS certificate itself.
+term.mifarosa.com {
+	reverse_proxy 127.0.0.1:7681
+}

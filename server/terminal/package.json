@@ -1,0 +1,17 @@
+{
+  "name": "rosa-terminal",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "WebSocket shell bridge for the mifarosa.com admin page",
+  "main": "index.js",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node index.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "node-pty": "^1.0.0",
+    "ws": "^8.18.0"
+  }
+}
