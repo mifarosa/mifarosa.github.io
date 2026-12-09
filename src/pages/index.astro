@@ -1,7 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { profile, contact, experience, skills } from '../data/profile';
+import { profile, contact, experience } from '../data/profile';
 import { unfilteredPosts } from '../data/unfiltered';
 
 // Home page as a bento grid: one tile per thing worth a click.
@@ -16,7 +16,6 @@ const post = posts[0];
 const [shot] = await unfilteredPosts();
 
 const currentJob = experience[0];
-const learning = skills.find((s) => s.group === 'Currently learning')?.items ?? [];
 
 const postDate = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 ---
@@ -35,7 +34,6 @@ const postDate = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', mo
       <span class="label">Working</span>
       <strong>{currentJob.role}</strong>
       <span class="big">{currentJob.company}</span>
-      {learning.length > 0 && <span class="small">Learning {learning.join(', ')}</span>}
     </a>
 
     <a class="tile soon" href="/projects">
