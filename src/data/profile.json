@@ -137,14 +137,6 @@
         "Docker",
         "Linux (Debian, Ubuntu, Raspberry Pi OS)"
       ]
-    },
-    {
-      "group": "Currently learning",
-      "items": [
-        "Spring Boot",
-        "Elasticsearch",
-        "Apache Kafka"
-      ]
     }
   ],
   "certifications": [
