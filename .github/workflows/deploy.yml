@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-  # Daily rebuild so new skills in mifarosa/rosaskills show up on /skills
+  # Daily rebuild so new skills in mifarosa/rosaskills show up on /skills and /activity stays fresh
   schedule:
     - cron: '23 4 * * *'
 

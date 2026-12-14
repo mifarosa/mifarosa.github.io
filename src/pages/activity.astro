@@ -1,0 +1,197 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { activity } from '../data/activity';
+import { stamp, kindLabel, profileUrl } from '../data/activity-core';
+
+// A snapshot from build time; the script below refreshes it when the page opens (see src/data/activity-core.ts)
+const events = await activity();
+const repos = [...new Set((events ?? []).map((e) => e.repo))].sort();
+const filters = [
+  { id: 'all', label: 'All' },
+  { id: 'opened', label: 'Opened' },
+  { id: 'merged', label: 'Merged' },
+  { id: 'closed', label: 'Closed' },
+  { id: 'deploy', label: 'Deploys' },
+];
+---
+<BaseLayout title="Activity" description="What Mehmet Faruk Gül is working on right now: pull requests across his public GitHub repos and site deploys, as a live log.">
+  <h1 class="page-title">Activity</h1>
+  <p class="lede intro">
+    What I’m working on, straight from <a href={profileUrl} rel="noopener">GitHub</a>: pull requests across my public repos and deploys of this site, newest first.
+  </p>
+
+  <div class="controls" id="controls" hidden>
+    <select id="repo" aria-label="Repository">
+      <option value="">All repos</option>
+      {repos.map((r) => <option value={r}>{r}</option>)}
+    </select>
+    <div class="chips" role="group" aria-label="Event type">
+      {filters.map((f) => <button type="button" data-kind={f.id} aria-pressed={f.id === 'all' ? 'true' : 'false'}>{f.label}</button>)}
+    </div>
+  </div>
+
+  <div class="log" role="log" aria-live="off">
+    <ol id="feed">
+      {events && events.map((e) => (
+        <li data-kind={e.kind} data-repo={e.repo}>
+          <time datetime={e.at}>{stamp(e.at)}</time>
+          <span class={`tag ${e.kind}${e.ok === false ? ' bad' : ''}`}>{kindLabel[e.kind]}</span>
+          <div class="body">
+            <a href={e.url} rel="noopener">
+              <span class="where">{e.repo}{e.number ? `#${e.number}` : ''}</span>
+              <span class="what">{e.title}</span>
+            </a>
+            {e.detail && <span class="meta">{e.detail}</span>}
+          </div>
+        </li>
+      ))}
+    </ol>
+    <p id="state" class="state" hidden>
+      {events && events.length === 0 ? 'No activity yet.' : ''}
+    </p>
+    {!events && <p class="state fallback">The log couldn’t be loaded right now. See everything on <a href={profileUrl} rel="noopener">GitHub</a>.</p>}
+  </div>
+  <button type="button" id="more" class="more" hidden>Show older</button>
+  <p class="note">Times are UTC. Private work isn’t shown. <span id="updated"></span></p>
+</BaseLayout>
+
+<script>
+  import { fetchActivity, stamp, kindLabel, type ActivityEvent } from '../data/activity-core';
+
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const feed = $('feed'), repoSel = $<HTMLSelectElement>('repo'), state = $('state'), controls = $('controls');
+  let kind = 'all';
+
+  function line(e: ActivityEvent) {
+    const li = document.createElement('li');
+    li.dataset.kind = e.kind;
+    li.dataset.repo = e.repo;
+    const time = document.createElement('time');
+    time.dateTime = e.at;
+    time.textContent = stamp(e.at);
+    const tag = document.createElement('span');
+    tag.className = `tag ${e.kind}${e.ok === false ? ' bad' : ''}`;
+    tag.textContent = kindLabel[e.kind];
+    const body = document.createElement('div');
+    body.className = 'body';
+    const a = document.createElement('a');
+    a.href = e.url;
+    a.rel = 'noopener';
+    const where = document.createElement('span');
+    where.className = 'where';
+    where.textContent = `${e.repo}${e.number ? `#${e.number}` : ''}`;
+    const what = document.createElement('span');
+    what.className = 'what';
+    what.textContent = e.title;
+    a.append(where, what);
+    body.append(a);
+    if (e.detail) {
+      const meta = document.createElement('span');
+      meta.className = 'meta';
+      meta.textContent = e.detail;
+      body.append(meta);
+    }
+    li.append(time, tag, body);
+    return li;
+  }
+
+  const PAGE = 30;
+  let limit = PAGE;
+  const more = $<HTMLButtonElement>('more');
+
+  function apply() {
+    let matched = 0, shown = 0;
+    for (const li of Array.from(feed.children) as HTMLElement[]) {
+      const ok = (kind === 'all' || li.dataset.kind === kind) && (!repoSel.value || li.dataset.repo === repoSel.value);
+      if (ok) matched++;
+      li.hidden = !ok || matched > limit;
+      if (!li.hidden) shown++;
+    }
+    more.hidden = matched <= limit;
+    state.textContent = feed.children.length && !matched ? 'Nothing matches these filters.' : feed.children.length ? '' : state.textContent;
+    state.hidden = !state.textContent;
+  }
+
+  function render(events: ActivityEvent[]) {
+    feed.replaceChildren(...events.map(line));
+    const repos = [...new Set(events.map((e) => e.repo))].sort();
+    const current = repoSel.value;
+    repoSel.replaceChildren(new Option('All repos', ''), ...repos.map((r) => new Option(r, r)));
+    repoSel.value = repos.includes(current) ? current : '';
+    if (!events.length) state.textContent = 'No activity yet.';
+    apply();
+  }
+
+  controls.hidden = false;
+  more.addEventListener('click', () => { limit += PAGE; apply(); });
+  const reset = () => { limit = PAGE; apply(); };
+  repoSel.addEventListener('change', reset);
+  controls.querySelectorAll<HTMLButtonElement>('.chips button').forEach((b) => b.addEventListener('click', () => {
+    kind = b.dataset.kind!;
+    controls.querySelectorAll('.chips button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    reset();
+  }));
+  apply();
+
+  // The snapshot is from the last deploy; ask GitHub for what happened since. Quietly keep the snapshot on failure
+  // (the anonymous API allows only a few requests per hour per visitor).
+  fetchActivity()
+    .then((events) => {
+      document.querySelector('.fallback')?.remove();
+      render(events);
+      $('updated').textContent = `Refreshed ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`;
+    })
+    .catch(() => {});
+</script>
+
+<style>
+  .page-title { font-size: 2rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; margin-bottom: 0.75rem; }
+  .intro { margin-bottom: 1.5rem; }
+  .controls { display: flex; flex-wrap: wrap; gap: 0.6rem 1rem; align-items: center; margin-bottom: 1rem; }
+  .controls[hidden] { display: none; }
+  select {
+    font: inherit; font-size: 0.92rem; padding: 0.4rem 0.7rem; border: 1px solid var(--rule); border-radius: 8px;
+    background: var(--surface); color: var(--ink);
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .chips button {
+    font: inherit; font-size: 0.88rem; font-weight: 600; padding: 0.35rem 0.8rem; border-radius: 999px; cursor: pointer;
+    border: 1px solid var(--rule); background: var(--surface); color: var(--ink-soft);
+  }
+  .chips button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .log {
+    background: #14161b; color: #eceef2; border: 1px solid #2b2f38; border-radius: 14px;
+    padding: 0.5rem 0; font-family: 'Atkinson Hyperlegible Mono', ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.86rem;
+  }
+  ol { list-style: none; margin: 0; padding: 0; }
+  li { display: grid; grid-template-columns: 8.6rem 4.8rem minmax(0, 1fr); gap: 0 0.8rem; align-items: baseline; padding: 0.5rem 1rem; border-top: 1px solid #20242c; }
+  li:first-child { border-top: 0; }
+  li[hidden] { display: none; }
+  li:hover { background: #1b1e25; }
+  time { color: #9097a3; white-space: pre; }
+  .tag { font-weight: 700; letter-spacing: 0.06em; }
+  .tag.opened { color: #6fd3e6; }
+  .tag.merged { color: #f28aa8; }
+  .tag.closed { color: #9097a3; }
+  .tag.deploy { color: #7ee2a8; }
+  .tag.deploy.bad { color: #ff6b81; }
+  .body { min-width: 0; }
+  .body a { color: inherit; text-decoration: none; }
+  .body a:hover .what { text-decoration: underline; }
+  .where { color: #a2c1ff; margin-right: 0.6rem; }
+  .what { overflow-wrap: anywhere; }
+  .meta { display: block; color: #9097a3; font-size: 0.8rem; margin-top: 0.1rem; }
+  @media (max-width: 600px) {
+    li { grid-template-columns: auto 1fr; }
+    .body { grid-column: 1 / -1; }
+  }
+  .state { padding: 0.8rem 1rem; color: #9097a3; margin: 0; }
+  .state[hidden] { display: none; }
+  .state a { color: #f28aa8; }
+  .more {
+    display: block; margin: 0.9rem auto 0; font: inherit; font-weight: 600; padding: 0.45rem 1.2rem; border-radius: 999px; cursor: pointer;
+    border: 1px solid var(--rule); background: var(--surface); color: var(--ink);
+  }
+  .more[hidden] { display: none; }
+  .note { margin-top: 0.9rem; font-size: 0.85rem; color: var(--muted); }
+</style>
