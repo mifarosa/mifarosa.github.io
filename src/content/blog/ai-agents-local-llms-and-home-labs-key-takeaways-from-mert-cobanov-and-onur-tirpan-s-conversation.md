@@ -24,8 +24,6 @@ Tırpan described a clear pattern from the interviews at his company. Senior can
 
 According to Çobanov, candidates are not expected to bring a flawless project. A half-finished game, a couple of websites or a device they have tinkered with is enough to start a technical conversation in an interview. Çobanov said he finds a candidate who has experimented with things and broken them more interesting than one who graduated with a high GPA. Tırpan added that a candidate who can explain the bug they ran into and how they fixed it has already shown they can see a task through to the end. In his view, the industry today needs developers who can run the whole machine, not profiles who have spent years as a single cog in a corporate structure.
 
-[IMAGE: hiring card]
-
 At this point, Tırpan recalled a saying from Daron Yöndem, whom he knows from his time as a Microsoft Türkiye student ambassador: no door will open unless you build and try things. Tırpan said that most of his job and internship opportunities, as well as many of the people he has met, came through side projects like these. Çobanov explained the effect of visibility in terms of probability. A website or a blog post will not land you a job on its own, but these small chances add up over time, while someone who builds nothing stays at zero. Çobanov backed this with two examples from his own career. Refik Anadol discovered him through his YouTube videos. And he got into Bosch's internship program, after applying several times without a response, only when a recruiter who had seen his AI posts on LinkedIn invited him.
 
 **"A hundred bad projects are worth more than one good one"**
@@ -50,8 +48,6 @@ According to the speakers, it matters to hand even simple tasks, such as restart
 
 A core problem in agent-based work is that AI agents do not remember previous work in each new session. This forces the agent to research the same information over and over. Çobanov solves this with notes kept in Obsidian. The notes contain the IP and MAC addresses of every device in his home lab, how each device connects to the network and the decisions made on each project. For example, when asked to restart a device, the agent uses the information in the notes instead of scanning the network. The agent also logs every completed task with the time, the project name and a one-sentence summary. As a result, when he returns to a project days later, there is no need to re-read the code from scratch, and the agent can pick up where it left off. More than two thousand tasks have been logged this way over the past twelve days. Tırpan has automated the same approach. A mechanism that runs after each message has a low-cost model summarize the work done and stores the summaries in a searchable database.
 
-[IMAGE: agent memory diagram]
-
 A key point raised in the conversation was that agent setups are personal. The speakers stressed that a system built around one person's working habits does not deliver the same results for someone else. This was given as the reason why, despite the many memory management tools on the market, none has become widely adopted.
 
 **A terminal game played by agents**
@@ -74,8 +70,6 @@ Tırpan's objection was about cost. During the conversation, an AI agent was ask
 
 The speakers also shared their experiences with reliability. After a power outage, Çobanov's local server failed to come back up, and his newsletter was not published that day. Tırpan described a fallback setup he built for such cases: when the local model does not respond, the system automatically switches to a low-cost cloud model. The phrase "uptime is a matter of honor for us" came up in this context.
 
-[IMAGE: local vs API decision chart]
-
 **The future of local models**
 
 The two speakers disagree on where local models are heading. Çobanov, who has followed the development of diffusion models from the beginning, pointed to progress in image generation. Image quality that was once only available through OpenAI's closed service can now be reached with an ordinary graphics card. Models of similar size produce far better results today. Çobanov believes language models are following a similar path and that, six months from now, local models could reach the level of today's best models. By then, however, the best models will also have moved a step ahead.
@@ -86,8 +80,6 @@ Tırpan does not share this view. In his opinion, the knowledge a model can hold
 
 Both speakers agree that hardware never goes to waste. Even when a local model does not make sense today, the hardware can be used for other work and holds its value. According to the example given in the conversation, the RTX 5090 launched at around 2,000 dollars. Today it sells for about 8,000 dollars in the US.
 
-[IMAGE: RTX 5090 price chart]
-
 **Model performance and marketing claims**
 
 Tırpan shared his observation that AI models lose performance over time after launch. He said models are optimized for benchmark results, but those scores do not translate into everyday use. The speakers also noted that speed and usage limits on OpenAI's Codex service have dropped significantly, and that what is marketed as "fast mode" corresponds to the standard speed of a few months ago.
@@ -95,8 +87,6 @@ Tırpan shared his observation that AI models lose performance over time after l
 **The Jev debate**
 
 Another topic covered in detail was the Jev model. Language models like GPT or Claude can answer any question by generating text, but for simple classification tasks such as "Is this document an invoice or a receipt?" they can be more expensive and slower than necessary. Jev is a model built only for tasks like these. It does not generate text; it returns a decision from a predefined set of options along with the probability of that decision. Tırpan said that before Jev was released, his company handled such classification tasks with OpenAI's low-cost GPT-6 Luna. When he compared the two models on the same 10,000-document task, their accuracy came out very close. Jev, however, was more than three times cheaper and about twice as fast. Tırpan considered this an improvement but stressed that Jev does not make anything possible that was impossible before, since the same work could already be done with existing models.
-
-[IMAGE: Jev vs Luna chart]
 
 The main criticism was aimed at how the model was marketed. Jev had been promoted as a model that "does not hallucinate." Tırpan showed in his own tests that the model's answers changed when the same question was asked in a different order or with different wording. According to Çobanov, the claim really describes a guarantee that the output will always match the predefined schema, but it was presented with the wrong wording. Çobanov also called keeping such a simple technology closed a strategic mistake. In his view, had the model been released as open source, it could have become the standard in its field. Because it was kept closed, many open-source alternatives appeared within a short time.
 
