@@ -4,6 +4,7 @@ import { getCollection } from 'astro:content';
 import AppTiles from '../components/AppTiles.astro';
 import { profile, contact } from '../data/profile';
 import ConsentBanner from '../components/ConsentBanner.astro';
+import NavIcon from '../components/NavIcon.astro';
 import Logo from '../components/Logo.astro';
 import { goatcounterUrl, gaMeasurementId } from '../data/analytics';
 
@@ -29,14 +30,14 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 
 // Site pages; the current one (or its section, e.g. a blog post) is highlighted
 const nav = [
-  { href: '/', label: 'Home' },
-  { href: '/cv', label: 'CV' },
-  { href: '/projects', label: 'Projects' },
-  { href: '/skills', label: 'Skills' },
-  { href: '/activity', label: 'Activity' },
-  { href: '/games', label: 'Games' },
-  { href: '/blog', label: 'Blog' },
-  { href: '/unfiltered', label: 'Unfiltered' },
+  { href: '/', icon: 'home' as const, label: 'Home' },
+  { href: '/cv', icon: 'cv' as const, label: 'CV' },
+  { href: '/projects', icon: 'projects' as const, label: 'Projects' },
+  { href: '/skills', icon: 'skills' as const, label: 'Skills' },
+  { href: '/activity', icon: 'activity' as const, label: 'Activity' },
+  { href: '/games', icon: 'games' as const, label: 'Games' },
+  { href: '/blog', icon: 'blog' as const, label: 'Blog' },
+  { href: '/unfiltered', icon: 'unfiltered' as const, label: 'Unfiltered' },
 ].map((n) => ({ ...n, current: n.href === '/' ? path === '/' : path === n.href || path.startsWith(`${n.href}/`) }));
 
 const year = new Date().getFullYear();
@@ -120,7 +121,7 @@ const apps = (await getCollection('projects'))
     <div class="shell">
       <aside class="sidebar">
         <div class="identity">
-          <a href="/" class="name"><Logo size={34} /><span>{profile.name}</span></a>
+          <a href="/" class="name"><Logo size={34} /><span class="who">{profile.name}</span></a>
           <p class="role">{profile.title}</p>
           <p class="place">{profile.location}</p>
         </div>
@@ -130,20 +131,22 @@ const apps = (await getCollection('projects'))
             <span class="dots" aria-hidden="true">
               <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
             </span>
-            <span class="launcher-text">Apps</span>
-            <span class="launcher-count" aria-label={`${apps.length} apps`}>{apps.length}</span>
+            <span class="launcher-text panel-only">Apps</span>
+            <span class="launcher-count panel-only" aria-label={`${apps.length} apps`}>{apps.length}</span>
           </button>
         )}
 
         <nav aria-label="Site" class="toc">
           <ul>
             {nav.map((n) => (
-              <li><a href={n.href} aria-current={n.current ? 'page' : undefined}>{n.label}</a></li>
+              <li><a href={n.href} aria-current={n.current ? 'page' : undefined}><NavIcon name={n.icon} /><span class="label">{n.label}</span></a></li>
             ))}
           </ul>
         </nav>
 
-        <ul class="contact" aria-label="Contact">
+        <p class="bio panel-only">{profile.title} · {profile.location}</p>
+
+        <ul class="contact panel-only" aria-label="Contact">
           <li><a href={`mailto:${contact.emails[0]}`} data-track="E-posta">{contact.emails[0]}</a></li>
           <li><a href={contact.linkedin} rel="noopener" data-track="LinkedIn">LinkedIn</a></li>
           {contact.instagram && <li><a href={contact.instagram} rel="noopener" data-track="Instagram">Instagram</a></li>}
@@ -153,7 +156,7 @@ const apps = (await getCollection('projects'))
         </ul>
 
         {contact.coffee && (
-          <a class="coffee" href={contact.coffee} rel="noopener" data-track="Kahve">
+          <a class="coffee panel-only" href={contact.coffee} rel="noopener" data-track="Kahve">
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/></svg>
             Buy me a coffee
           </a>
@@ -161,10 +164,10 @@ const apps = (await getCollection('projects'))
 
         <div class="sidebar-foot">
           <button type="button" class="theme-toggle" data-track="Tema değiştir" aria-label="Switch colour theme">
-            <span class="theme-label">Dark theme</span>
+            <NavIcon name="theme" /><span class="theme-label panel-only">Dark theme</span>
           </button>
-          {useGa && <button type="button" class="cookie-settings" data-open-consent>Cookie settings</button>}
-          <p class="copy">© {year} mifarosa.com</p>
+          {useGa && <button type="button" class="cookie-settings panel-only" data-open-consent>Cookie settings</button>}
+          <p class="copy panel-only">© {year} mifarosa.com</p>
         </div>
       </aside>
 
@@ -226,6 +229,20 @@ const apps = (await getCollection('projects'))
       };
       document.addEventListener('click', trackClick);
       document.addEventListener('auxclick', trackClick);
+
+      // Icon rail (desktop): hover and keyboard focus expand it in CSS; on touch screens a tap toggles it,
+      // and Escape or a tap elsewhere closes it again
+      const rail = document.querySelector<HTMLElement>('.sidebar');
+      if (rail) {
+        rail.addEventListener('click', (e) => {
+          const onLink = (e.target as Element).closest('a, button');
+          if (matchMedia('(hover: none)').matches && !rail.hasAttribute('data-open') && !onLink) rail.setAttribute('data-open', '');
+        });
+        document.addEventListener('click', (e) => { if (!rail.contains(e.target as Node)) rail.removeAttribute('data-open'); });
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') { rail.removeAttribute('data-open'); (document.activeElement as HTMLElement | null)?.blur?.(); }
+        });
+      }
 
       // Apps launcher: opens the dialog growing out of the button
       const launchBtn = document.querySelector<HTMLButtonElement>('.launcher-btn');
@@ -442,6 +459,73 @@ const apps = (await getCollection('projects'))
   @media (prefers-reduced-motion: reduce) {
     .launcher-btn::after, .launcher-btn:hover .dots i, .launcher[open] :global(.apps li) { animation: none; }
     .launcher, .launcher::backdrop, .launcher-btn { transition: none; }
+  }
+
+  /* ---------- Desktop: content centred, sidebar is an icon rail that opens on hover or focus ---------- */
+  .bio { display: none; }
+  :global(.nav-icon) { display: none; flex: none; }
+  @media (min-width: 901px) {
+    .shell { display: block; max-width: none; padding: 0 0 0 4.5rem; }
+    .sidebar {
+      position: fixed; inset: 0 auto 0 0; z-index: 30;
+      width: 4.5rem; height: 100vh; margin: 0;
+      /* 1.5rem each side leaves exactly one 24px icon in the 4.5rem rail */
+      padding: 1.5rem; gap: 0.95rem;
+      background: var(--bg); border-right: 1px solid var(--rule);
+      overflow-x: hidden;
+      transition: width 0.2s ease, box-shadow 0.2s ease;
+    }
+    .sidebar:hover, .sidebar:focus-within, .sidebar[data-open] { width: 16rem; box-shadow: 10px 0 32px rgba(0, 0, 0, 0.14); }
+    :global(.nav-icon) { display: block; }
+    /* On short windows the open rail scrolls; its items must not squash instead */
+    .sidebar > * { flex-shrink: 0; }
+    main { margin: 0 auto; padding: 3.5rem 2rem 6rem; max-width: 50rem; }
+
+    /* Text that only shows while the rail is open */
+    .sidebar .panel-only { opacity: 0; pointer-events: none; transition: opacity 0.12s; }
+    .sidebar:hover .panel-only, .sidebar:focus-within .panel-only, .sidebar[data-open] .panel-only {
+      opacity: 1; pointer-events: auto; transition: opacity 0.18s 0.06s;
+    }
+
+    /* Closed rail: the blocks below the pages take no room, so the theme icon stays at the bottom of the window
+       (they sit after the page list, so opening the rail moves nothing above them) */
+    .sidebar:not(:hover):not(:focus-within):not([data-open]) :is(.bio, .contact, .coffee, .cookie-settings, .copy) { display: none; }
+
+    /* Identity: logo with the name beside it; role and place move to .bio so nothing below shifts when it opens */
+    .identity { height: 2.125rem; }
+    /* The 34px logo is wider than the 24px icon column: pull it left so it is centred on the rail */
+    .name { flex-direction: row; align-items: center; gap: 0.9rem; white-space: nowrap; margin-left: -5px; }
+    .name .who { opacity: 0; transition: opacity 0.12s; font-size: 1.1rem; }
+    .sidebar:hover .name .who, .sidebar:focus-within .name .who, .sidebar[data-open] .name .who { opacity: 1; transition: opacity 0.18s 0.06s; }
+    .role, .place { display: none; }
+    .bio { display: block; color: var(--muted); font-size: 0.85rem; line-height: 1.4; }
+
+    /* Pages: icon plus label, active page marked with an accent bar on the rail edge */
+    .toc ul { display: grid; gap: 0.15rem; }
+    .toc a {
+      position: relative; display: flex; align-items: center; gap: 0.9rem;
+      padding: 0.5rem 0; border-left: 0; white-space: nowrap;
+    }
+    .toc a:hover { color: var(--ink); }
+    .toc a .label { opacity: 0; transition: opacity 0.12s; }
+    .sidebar:hover .toc .label, .sidebar:focus-within .toc .label, .sidebar[data-open] .toc .label { opacity: 1; transition: opacity 0.18s 0.06s; }
+    .toc a[aria-current] { font-weight: 600; }
+    .toc a[aria-current]::before {
+      content: ''; position: absolute; left: -1.5rem; top: 0.3rem; bottom: 0.3rem; width: 3px;
+      border-radius: 0 3px 3px 0; background: var(--accent);
+    }
+
+    /* Apps button: just the dots while closed */
+    .launcher-btn { width: calc(100% + 1.5rem); margin-inline: -0.75rem; padding: 0.7rem 0.75rem; white-space: nowrap; overflow: hidden; }
+
+    /* Theme toggle: icon only while closed */
+    .sidebar-foot { margin-top: auto; }
+    .theme-toggle {
+      display: flex; align-items: center; gap: 0.9rem; white-space: nowrap;
+      background: none; border: 0; border-radius: 0; padding: 0.4rem 0; color: var(--ink-soft);
+    }
+    .theme-toggle:hover { color: var(--ink); border: 0; }
+    .coffee { white-space: nowrap; }
   }
 
   /* ---------- Small screens: sidebar becomes a header ---------- */
