@@ -163,27 +163,27 @@ const filters = [
     background: #14161b; color: #eceef2; border: 1px solid #2b2f38; border-radius: 14px;
     padding: 0.5rem 0; font-family: 'Atkinson Hyperlegible Mono', ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.86rem;
   }
-  ol { list-style: none; margin: 0; padding: 0; }
-  li { display: grid; grid-template-columns: 8.6rem 4.8rem minmax(0, 1fr); gap: 0 0.8rem; align-items: baseline; padding: 0.5rem 1rem; border-top: 1px solid #20242c; }
-  li:first-child { border-top: 0; }
-  li[hidden] { display: none; }
-  li:hover { background: #1b1e25; }
-  time { color: #9097a3; white-space: pre; }
-  .tag { font-weight: 700; letter-spacing: 0.06em; }
-  .tag.opened { color: #6fd3e6; }
-  .tag.merged { color: #f28aa8; }
-  .tag.closed { color: #9097a3; }
-  .tag.deploy { color: #7ee2a8; }
-  .tag.deploy.bad { color: #ff6b81; }
-  .body { min-width: 0; }
-  .body a { color: inherit; text-decoration: none; }
-  .body a:hover .what { text-decoration: underline; }
-  .where { color: #a2c1ff; margin-right: 0.6rem; }
-  .what { overflow-wrap: anywhere; }
-  .meta { display: block; color: #9097a3; font-size: 0.8rem; margin-top: 0.1rem; }
+  :global(.log ol) { list-style: none; margin: 0; padding: 0; }
+  :global(.log li) { display: grid; grid-template-columns: 8.6rem 4.8rem minmax(0, 1fr); gap: 0 0.8rem; align-items: baseline; padding: 0.5rem 1rem; border-top: 1px solid #20242c; }
+  :global(.log li:first-child) { border-top: 0; }
+  :global(.log li[hidden]) { display: none; }
+  :global(.log li:hover) { background: #1b1e25; }
+  :global(.log time) { color: #9097a3; white-space: pre; }
+  :global(.log .tag) { font-weight: 700; letter-spacing: 0.06em; }
+  :global(.log .tag.opened) { color: #6fd3e6; }
+  :global(.log .tag.merged) { color: #f28aa8; }
+  :global(.log .tag.closed) { color: #9097a3; }
+  :global(.log .tag.deploy) { color: #7ee2a8; }
+  :global(.log .tag.deploy.bad) { color: #ff6b81; }
+  :global(.log .body) { min-width: 0; }
+  :global(.log .body a) { color: inherit; text-decoration: none; }
+  :global(.log .body a:hover .what) { text-decoration: underline; }
+  :global(.log .where) { color: #a2c1ff; margin-right: 0.6rem; }
+  :global(.log .what) { overflow-wrap: anywhere; }
+  :global(.log .meta) { display: block; color: #9097a3; font-size: 0.8rem; margin-top: 0.1rem; }
   @media (max-width: 600px) {
-    li { grid-template-columns: auto 1fr; }
-    .body { grid-column: 1 / -1; }
+    :global(.log li) { grid-template-columns: auto 1fr; }
+    :global(.log .body) { grid-column: 1 / -1; }
   }
   .state { padding: 0.8rem 1rem; color: #9097a3; margin: 0; }
   .state[hidden] { display: none; }
