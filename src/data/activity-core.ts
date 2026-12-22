@@ -75,12 +75,13 @@ export async function fetchActivity(headers: Record<string, string> = {}): Promi
     .slice(0, 60);
 }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-// Always UTC so the build-time snapshot and the browser refresh print the same thing
+// Always Türkiye time (UTC+3, no DST) in a fixed zone, so the build-time snapshot and the browser refresh print the same thing
+const fmt = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Europe/Istanbul', month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+});
 export function stamp(iso: string) {
-  const d = new Date(iso);
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${MONTHS[d.getUTCMonth()]} ${p(d.getUTCDate())}  ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
+  const part = Object.fromEntries(fmt.formatToParts(new Date(iso)).map((x) => [x.type, x.value]));
+  return `${part.month} ${part.day}  ${part.hour}:${part.minute}`;
 }
 
 export const kindLabel: Record<Kind, string> = { opened: 'OPENED', merged: 'MERGED', closed: 'CLOSED', deploy: 'DEPLOY' };
