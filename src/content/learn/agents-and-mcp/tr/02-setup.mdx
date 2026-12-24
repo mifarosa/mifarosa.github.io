@@ -1,0 +1,135 @@
+---
+title: Bilgisayarını hazırla
+description: İki ücretsiz program kur, küçük bir model indir ve ondan ilk cevabını al.
+goal: kendi bilgisayarında bir dil modeli çalışacak ve senin yazdığın bir Python programına cevap verecek.
+order: 2
+minutes: 20
+checked: 2026-12-24
+sources:
+  - { label: "uv: Kurulum (İngilizce)", url: "https://docs.astral.sh/uv/getting-started/installation/" }
+  - { label: "Ollama: README ve indirme (İngilizce)", url: "https://github.com/ollama/ollama" }
+---
+
+İki programa ihtiyacımız var:
+
+<Cards items={[
+  { title: 'Ollama', text: 'Dil modellerini kendi bilgisayarında çalıştırır. Hesap yok, API anahtarı yok, sorduğun sorular sende kalır.' },
+  { title: 'uv', text: 'Python’ı ve kullanacağımız kütüphaneleri tek adımda kurar, sisteminin geri kalanına dokunmaz.' },
+]} />
+
+**Gerekenler:** Windows 10 veya üstü, macOS 14 veya üstü ya da Linux. Yaklaşık 10 GB boş disk alanı ve 8 GB bellek ayır; bellek ne kadar çoksa o kadar rahat edersin. Ekran kartı işi hızlandırır ama şart değil.
+
+<Box type="new" title="Terminal nedir, nasıl açarım?">
+Terminal, tıklamak yerine komut yazdığın penceredir.
+
+- **Windows:** Windows tuşuna bas, `PowerShell` yaz, Enter’a bas.
+- **macOS:** Cmd + Boşluk’a bas, `Terminal` yaz, Enter’a bas.
+- **Linux:** Genelde Ctrl + Alt + T.
+
+Komutu yaz ya da yapıştır, sonra Enter’a bas. Hiçbir şey olmuyor gibi görünürse bekle: yazı yazabildiğin satır geri gelince komut bitmiş demektir. Bu kurstaki “Terminal” başlıklı kutular hep bu pencere içindir.
+</Box>
+
+## 1. Ollama’yı kur
+
+[ollama.com/download](https://ollama.com/download) adresinden indir ve bir kez aç. Linux’ta şu komutu kullan:
+
+<Terminal cmd="curl -fsSL https://ollama.com/install.sh | sh" />
+
+Şimdi modeli indir. Boyutu birkaç gigabayt olduğu için ilk seferinde biraz sürer.
+
+<Terminal cmd="ollama pull qwen3:4b" />
+
+<Box type="new" title="qwen3:4b ne demek?">
+`qwen3`, açık bir model ailesinin adı. `4b` yaklaşık 4 milyar parametre demek; bunlar modelin öğrendiği sayılar. Büyük model genelde daha akıllıdır ama daha yavaştır ve daha çok bellek ister. Bu model çoğu dizüstü bilgisayara sığacak kadar küçük ve araç kullanabiliyor. Her model bunu yapamaz.
+</Box>
+
+## 2. uv’yi kur
+
+**macOS ve Linux** için:
+
+<Terminal cmd="curl -LsSf https://astral.sh/uv/install.sh | sh" />
+
+**Windows** için, PowerShell’de:
+
+<Terminal cmd={'powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"'} />
+
+**Terminali kapatıp yenisini aç**, yoksa yeni komutu bulamaz. Sonra kontrol et:
+
+<Terminal cmd="uv --version" output="uv 0.11.32" />
+
+Yakın tarihli herhangi bir sürüm olur.
+
+## 3. Projeyi oluştur
+
+Şu üç komut bir klasör açar, içine girer ve kullanacağımız iki kütüphaneyi kurar:
+
+<Terminal cmd={`uv init --bare --python 3.12 kitchen
+cd kitchen
+uv add "mcp[cli]==2.4.1" "ollama==0.6.5"`} />
+
+- `ollama`, Python’ın modelle konuşmasını sağlar.
+- `mcp` 6. derste lazım olacak. `==` işareti sürümü sabitler; böylece yeni sürümler çıksa da kod çalışmaya devam eder.
+
+<Box type="tip">
+Bu kurstaki her şey `kitchen` klasöründe geçiyor. Sonra yeni bir terminal açtığında önce oraya dön: `cd kitchen` (ya da `cd` ve klasörün tam yolu).
+</Box>
+
+## 4. Merhaba de
+
+`kitchen` klasöründe `hello.py` adında bir dosya oluştur ve içine şunu koy. Hangi kod düzenleyiciyi kullandığın önemli değil; yoksa [VS Code](https://code.visualstudio.com/) ücretsiz.
+
+<CodeFile file="hello.py" />
+
+<Terminal cmd="uv run hello.py" output="Hello! It's nice to meet you." />
+
+İlk cevap daha uzun sürer, çünkü modelin belleğe yüklenmesi gerekir. Cümle her çalıştırmada değişir.
+
+## Nasıl çalışıyor
+
+<Sequence actors={['hello.py', 'Ollama']} steps={[
+  { from: 0, to: 1, text: 'model + mesajlar' },
+  { from: 1, to: 1, text: 'model yazıyor' },
+  { from: 1, to: 0, text: 'yeni bir mesaj' },
+]} caption="Ollama arka planda sessizce çalışır ve bizimki gibi programları bekler." />
+
+- `chat(...)` tek bir istek gönderir ve cevabı bekler.
+- `messages` bir listedir, çünkü bir konuşmada birçok söz vardır. Her mesajın bir **rolü** (konuşan kim: `user`, `assistant`, `system`, yakında bir de `tool`) ve bir **içeriği** (ne dediği) olur.
+
+Bu listeyi aklında tut. 4. derste agent’ın hafızası olacak.
+
+<Box type="new" title="Kodu ilk kez okuyanlar için">
+`from ollama import chat`, `chat` adındaki hazır bir fonksiyonu ödünç alır. `MODEL = "qwen3:4b"` bir yazıya isim verir ki sonra kullanabilelim. Köşeli parantez bir **liste** yapar. Süslü parantez bir **sözlük (dictionary)** yapar: doldurulmuş bir form gibi, isim ve değer çiftleri. `print(...)` ekrana bir şey yazar.
+</Box>
+
+## Şimdi sen değiştir
+
+Model huysuz bir aşçı gibi cevap versin. Soruyu değiştirme; ondan **önce** rolü `system` olan ikinci bir mesaj ekle. Bu rol bütün konuşmanın kurallarını koyar.
+
+<Box type="hint">
+Listede artık virgülle ayrılmış iki sözlük var. İlki `{"role": "system", "content": ...}` diye başlıyor.
+</Box>
+
+<Box type="answer">
+```python
+messages=[
+    {"role": "system", "content": "You are a grumpy chef. Answer in one sentence."},
+    {"role": "user", "content": "Say hello in one short sentence."},
+],
+```
+</Box>
+
+## Çalışmazsa
+
+| Gördüğün | Yapman gereken |
+|---|---|
+| `uv: command not found` ya da “not recognized” | Terminali kapatıp yenisini aç. |
+| `Failed to connect to Ollama` | Ollama uygulamasını aç ya da ikinci bir terminalde `ollama serve` çalıştırıp açık bırak. |
+| `model "qwen3:4b" not found` | İndirme tamamlanmamış. `ollama pull qwen3:4b` komutunu tekrar çalıştır. |
+| `hello.py` için `No such file` | Başka bir klasördesin ya da dosya başka yere kaydedilmiş. `cd` ile `kitchen` klasörüne geç. |
+| Çok yavaş ya da bilgisayar donuyor | Diğer programları kapat ya da daha küçük olan `qwen3:1.7b` modelini kullan. Araçlarda daha çok hata yapar. |
+
+<Quiz items={[
+  { q: 'Bu kursta model nerede çalışıyor?', options: ['Kendi bilgisayarında', 'Modeli yapan şirketin sunucusunda', 'Tarayıcıda'], answer: 0, why: 'İndirdikten sonra internet bağlantını kapatsan bile çalışır.' },
+  { q: 'messages neden tek bir yazı değil de liste?', options: ['Python öyle istiyor', 'Cevap daha hızlı geliyor', 'Konuşmada birden çok söz var ve her birinin bir sahibi var'], answer: 2, why: 'Her kaydın bir rolü ve içeriği var. Araç sonuçlarını da aynı listeye ekleyeceğiz.' },
+  { q: 'Hatırla (1. ders): hello.py bir agent mı?', options: ['Evet', 'Hayır'], answer: 1, why: 'Bir soru, bir cevap; araç yok, adım yok. Yapılabilecek en küçük sohbet botu.' },
+]} />

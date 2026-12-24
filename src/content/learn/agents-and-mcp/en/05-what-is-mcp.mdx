@@ -1,0 +1,88 @@
+---
+title: What is MCP, and why?
+description: Your tools only work in your own program. MCP turns them into something every AI app can use.
+goal: you can draw host, client and server on a napkin and explain what travels between them.
+order: 5
+minutes: 10
+code: false
+checked: 2026-12-24
+sources:
+  - { label: "MCP: Architecture overview", url: "https://modelcontextprotocol.io/docs/2026-07-28/learn/architecture" }
+  - { label: "MCP specification 2026-07-28", url: "https://modelcontextprotocol.io/specification/2026-07-28" }
+  - { label: "MCP Python SDK", url: "https://github.com/modelcontextprotocol/python-sdk" }
+---
+
+Your kitchen agent works. But its tools live inside `agent.py`. If you want the same pantry in Claude Desktop, in VS Code, or in a friend’s agent, you’d have to write them again for each one.
+
+The **Model Context Protocol (MCP)** solves that. It’s an open standard for how AI apps talk to tools and data. You write your tools once, as an **MCP server**, and every app that speaks MCP can use them.
+
+<Plugs />
+
+## The everyday picture
+
+Think of USB. Before it, every printer, mouse and camera had its own plug. USB didn’t make the printer better. It made the *connection* boring, so anyone can plug anything into anything. MCP does that for AI apps.
+
+## Who is who
+
+<HostMap />
+
+- **Host:** the app the user talks to. It contains the model and decides what is allowed.
+- **Client:** the part of the host that speaks MCP. There is one for each server.
+- **Server:** a program that offers tools and data. This is what you’ll write in the next lesson.
+
+The word “server” sounds like a big machine in a cold room. Here it’s a small Python file that can run on your own laptop.
+
+## What a server can offer
+
+<Cards items={[
+  { title: 'Tools', text: 'Things to do. The model decides when. Example: add_to_shopping_list', hot: true },
+  { title: 'Resources', text: 'Things to read. The app decides when. Example: the current shopping list' },
+  { title: 'Prompts', text: 'Ready-made requests. The user decides when. Example: “Plan dinner for …”' },
+]} caption="Most servers start with tools only, and many never need more." />
+
+The question to ask is always the same: **who should start this?** The model, the app, or the person?
+
+## What travels between them
+
+<Sequence actors={['Client', 'Server']} steps={[
+  { from: 0, to: 1, text: 'What tools do you have?' },
+  { from: 1, to: 0, text: 'three tools, with descriptions' },
+  { from: 0, to: 1, text: 'Run get_recipe, dish = menemen' },
+  { from: 1, to: 0, text: 'eggs, tomatoes, peppers' },
+]} caption="In the protocol these requests are called tools/list and tools/call." />
+
+Look closely: name, description, parameters, then a call and a result. **It’s the same exchange as in lesson 3**, now between two separate programs. You already know how this works.
+
+## Two ways to connect
+
+<Cards items={[
+  { title: 'stdio: on the same computer', text: 'The host starts your server itself and they talk through text input and output. No network, no login. We use this one.', hot: true },
+  { title: 'Streamable HTTP: over the network', text: 'The server runs somewhere and many people connect to it. Needs a login and all the care of a public website.' },
+]} />
+
+<Box type="warn" title="Watch out for old tutorials">
+MCP changed a lot in 2026. The current specification is dated **2026-07-28**. It dropped the opening handshake and sessions, and the Python library went from version 1 to 2. If a tutorial imports `FastMCP` from the `mcp` package, it was written for version 1. The ideas are the same, but the code won’t run with what we installed.
+</Box>
+
+## MCP is not an agent
+
+This is the most common mix-up:
+
+- An **agent** is the thing that decides: model plus loop.
+- **MCP** is how it reaches its tools.
+
+You can have an agent without MCP (lesson 4) and use an MCP server without writing an agent (lesson 7). In lesson 8 we put them together.
+
+## Draw it
+
+Close your eyes to the page for two minutes. Take a sheet of paper and draw this from memory: *Claude Desktop uses your kitchen server and a calendar server.* Label host, clients and servers. Then compare.
+
+<Box type="answer">
+One big box: Claude Desktop, the **host**. Inside it, the model and **two clients**. Outside, two **servers**, kitchen and calendar. One line from each client to its own server. If you drew a single client with two lines, look at the diagram above again: it’s one client per server.
+</Box>
+
+<Quiz items={[
+  { q: 'You write a program that offers three tools over MCP. What have you written?', options: ['A host', 'A client', 'A server'], answer: 2, why: 'Servers offer. Hosts use, through one client for each server.' },
+  { q: 'Who decides when a tool is used?', options: ['The model', 'The server', 'The MCP specification'], answer: 0, why: 'The model asks for it, and the host may still say no. Resources are chosen by the app, prompts by the user.' },
+  { q: 'From lesson 3: which three facts describe a tool?', options: ['Name, description, parameters', 'Name, code, version', 'Host, client, server'], answer: 0, why: 'MCP uses the same three. That’s why connecting it to our agent will be so short.' },
+]} />

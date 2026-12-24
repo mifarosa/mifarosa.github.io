@@ -1,0 +1,42 @@
+---
+// Chatbot, workflow and agent side by side. The shape is the message: a line, a fixed path, a loop.
+import { langOf } from '../../data/learn';
+const lang = langOf(Astro.url);
+const L = {
+  en: {
+    alt: 'Three drawings. Chatbot: question goes to the model, an answer comes back. Workflow: three fixed steps in a row. Agent: the model and its tools in a loop, until the goal is done.',
+    q: 'question', m: 'model', a: 'answer', s: ['step 1', 'step 2', 'step 3'], g: 'goal', t: 'tools', d: 'done',
+    cards: [['Chatbot', 'Answers with words. Does nothing else.', '“How do I make menemen?”'], ['Workflow', 'You wrote the path. The model fills in some of the steps.', '“Every Friday, turn my notes into a menu and mail it.”'], ['Agent', 'You give the goal. The model picks the next step.', '“Sort out dinner; buy what’s missing.”']],
+  },
+  tr: {
+    alt: 'Üç çizim. Sohbet botu: soru modele gider, cevap döner. İş akışı: art arda üç sabit adım. Agent: hedef tamamlanana kadar model ile araçlar arasında bir döngü.',
+    q: 'soru', m: 'model', a: 'cevap', s: ['1. adım', '2. adım', '3. adım'], g: 'hedef', t: 'araçlar', d: 'bitti',
+    cards: [['Sohbet botu', 'Kelimelerle cevap verir. Başka bir şey yapmaz.', '“Menemen nasıl yapılır?”'], ['İş akışı', 'Yolu sen yazdın. Model bazı adımları doldurur.', '“Her cuma notlarımı menüye çevir ve mail at.”'], ['Agent', 'Hedefi sen verirsin. Sıradaki adımı model seçer.', '“Akşam yemeğini hallet, eksikleri listeye yaz.”']],
+  },
+}[lang];
+---
+<figure class="kinds" role="group" aria-label={L.alt}>
+  {L.cards.map(([name, text, example], i) => (
+    <div>
+      <svg viewBox="0 0 240 120" aria-hidden="true">
+        {i === 0 && <><g class="n"><rect x="4" y="44" width="62" height="32" rx="8"/><rect class="hot" x="89" y="44" width="62" height="32" rx="8"/><rect x="174" y="44" width="62" height="32" rx="8"/></g><path d="M69 60h14m-5-5 5 5-5 5M154 60h14m-5-5 5 5-5 5"/><text x="35" y="65">{L.q}</text><text x="120" y="65">{L.m}</text><text x="205" y="65">{L.a}</text></>}
+        {i === 1 && <><g class="n"><rect x="4" y="44" width="62" height="32" rx="8"/><rect x="89" y="44" width="62" height="32" rx="8"/><rect x="174" y="44" width="62" height="32" rx="8"/></g><path d="M69 60h14m-5-5 5 5-5 5M154 60h14m-5-5 5 5-5 5"/>{L.s.map((s, n) => <text x={35 + n * 85} y="65">{s}</text>)}</>}
+        {i === 2 && <><g class="n"><rect class="hot" x="70" y="44" width="62" height="32" rx="8"/><rect x="172" y="44" width="64" height="32" rx="8"/></g><path d="M101 40C112 12 190 12 203 38m-8-4 8 5 3-9M203 80c-12 28-90 28-102 2m-3 9 3-10 8 5"/><path d="M42 60h22m-5-5 5 5-5 5M78 80 58 100m1-8-1 8 8-1"/><text x="20" y="65">{L.g}</text><text x="101" y="65">{L.m}</text><text x="204" y="65">{L.t}</text><text x="38" y="112">{L.d}</text></>}
+      </svg>
+      <strong>{name}</strong><span>{text}</span><em>{example}</em>
+    </div>
+  ))}
+</figure>
+
+<style>
+  .kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.9rem; }
+  .kinds > div { border: 1px solid var(--rule); border-radius: 14px; background: var(--surface); padding: 0.9rem 1.1rem 1.1rem; display: grid; gap: 0.3rem; align-content: start; }
+  .kinds > div:last-child { border-color: var(--accent); }
+  svg { width: 100%; max-width: 20rem; justify-self: center; }
+  rect { fill: var(--bg); stroke: var(--muted); stroke-width: 1.5; }
+  .hot { fill: var(--accent-soft); stroke: var(--accent); }
+  path { fill: none; stroke: var(--ink-soft); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  text { font: 600 13px var(--font-sans); fill: var(--ink); text-anchor: middle; }
+  span { color: var(--ink-soft); font-size: 0.95rem; line-height: 1.45; }
+  em { font-size: 0.9rem; color: var(--muted); }
+</style>

@@ -18,6 +18,8 @@ npm run build    # static output in dist/
 | Projects (one Markdown file each) | `src/content/projects/` |
 | Games (one Markdown file each, shown on `/games`) | `src/content/games/` |
 | Blog posts (one Markdown file each) | `src/content/blog/` |
+| Course lessons (`/learn`; every lesson needs an `en` and a `tr` file with the same name) | `src/content/learn/` |
+| Code shown in the lessons, with tests (`cd examples/kitchen && uv run pytest`) | `examples/kitchen/` |
 | Page layout (sidebar, theme toggle) | `src/layouts/BaseLayout.astro` |
 | Reusable pieces (project item, section title) | `src/components/` |
 | Colours, fonts, light and dark themes | `src/styles/global.css` |

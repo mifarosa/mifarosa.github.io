@@ -1,0 +1,114 @@
+---
+title: Gerçek uygulamalarda kullan
+description: Sunucunu Claude Desktop’a, Claude Code’a ya da VS Code’a bağla ve mutfağınla konuş.
+goal: senin yazmadığın bir uygulama, senin yazdığın araçları kullanacak.
+order: 7
+minutes: 15
+checked: 2026-12-24
+sources:
+  - { label: "MCP: Yerel sunuculara bağlanmak (İngilizce)", url: "https://modelcontextprotocol.io/docs/2026-07-28/develop/connect-local-servers" }
+  - { label: "Claude Code: MCP (İngilizce)", url: "https://code.claude.com/docs/en/mcp" }
+  - { label: "VS Code: MCP sunucuları (İngilizce)", url: "https://code.visualstudio.com/docs/copilot/chat/mcp-servers" }
+---
+
+Önceki dersteki emeğin karşılığını burada alıyorsun. Yeni kod yazmayacaksın. Bir uygulamaya **sunucunu nasıl başlatacağını** söyleyeceksin, gerisini o halledecek.
+
+<Cards arrows items={[
+  { title: '1. Tek bir kayıt eklersin', text: 'server.py dosyasını başlatan komut' },
+  { title: '2. Uygulama onu başlatır', text: 've araç listesini ister' },
+  { title: '3. Sen yalnızca konuşursun', text: 'uygulamanın modeli gerektikçe araçlarını kullanır', hot: true },
+]} />
+
+Aşağıdaki uygulamalardan **birini** seç. Diğerlerine ancak onları da kullanıyorsan ihtiyacın var.
+
+## Önce: tam yol
+
+Uygulama sunucunu kendi klasöründen başlatır, bu yüzden `kitchen` klasörünün **tam yolunu** bilmesi gerekir. Klasörün içindeyken şunu çalıştır ve sonucu kopyala:
+
+<Terminal cmd="pwd" output="/Users/ada/kitchen" />
+
+Aşağıda `/FULL/PATH/kitchen` gördüğün her yere kendi yolunu yaz. Windows’ta JSON dosyalarının içinde ters eğik çizgileri çift yaz: `C:\\Users\\ada\\kitchen`.
+
+Komut her uygulamada aynı: `uv --directory /FULL/PATH/kitchen run server.py`. Anlamı: “o klasöre git, sunucuyu orada kurulu kütüphanelerle çalıştır.”
+
+## Claude Desktop (macOS ve Windows)
+
+**Settings → Developer → Edit Config** yolunu izle. Karşına `claude_desktop_config.json` adında bir dosya çıkar. İçine şunu koy:
+
+```json
+{
+  "mcpServers": {
+    "kitchen": {
+      "command": "uv",
+      "args": ["--directory", "/FULL/PATH/kitchen", "run", "server.py"]
+    }
+  }
+}
+```
+
+Dosyada zaten bir şeyler varsa yalnızca `"kitchen"` bölümünü mevcut `mcpServers` içine ekle. Sonra **Claude Desktop’tan tamamen çık** (pencereyi kapatmak yetmez) ve yeniden aç.
+
+## Claude Code
+
+Terminalde tek komut:
+
+<Terminal cmd="claude mcp add kitchen -- uv --directory /FULL/PATH/kitchen run server.py" />
+
+`claude` ile başlat, bağlanıp bağlanmadığını görmek için `/mcp` yaz.
+
+## VS Code
+
+GitHub Copilot lazım ve sohbet **Agent** modunda olmalı. Projende `.vscode/mcp.json` adında bir dosya oluştur:
+
+```json
+{
+  "servers": {
+    "kitchen": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["--directory", "/FULL/PATH/kitchen", "run", "server.py"]
+    }
+  }
+}
+```
+
+Dikkat: burada ilk kelime `mcpServers` değil, `servers`.
+
+## Mutfağınla konuş
+
+Uygulamaya bir insana yazar gibi yaz, hiçbir aracın adını anma:
+
+> Bu akşam menemen yapmak istiyorum. Neyim eksik? Alışveriş listeme yaz.
+
+Uygulama bir aracı kullanmadan önce izin isteyecek. **Onaylamadan önce ne yapmak istediğini oku**; bu alışkanlık her ayardan daha değerli. Sonra `kitchen` klasörüne bak: içinde listen olan bir `shopping.json` var. Kodunu hiç görmediğin bir uygulama az önce senin fonksiyonunu kullandı.
+
+<Box type="tip">
+Önceki derste yazdığın hazır istek ve kaynak da görünür, yeri uygulamaya göre değişir. Claude Code’da `/` yazınca `plan_dinner`, `@` yazınca alışveriş listesi çıkar.
+</Box>
+
+<Box type="warn" title="Bir de öteki yönü var">
+Bir uygulamaya sunucu eklemek, **başkasının programını kendi bilgisayarında, kendi yetkilerinle çalıştırmak** demektir. Her programda olduğu gibi, yalnızca kaynağına güvendiğin sunucuları ekle.
+</Box>
+
+## Şimdi sen değiştir
+
+`list_pantry` aracının docstring’ini yalnızca `"""Data."""` yap, uygulamayı yeniden başlat ve aynı soruyu sor. Modelin davranışını karşılaştır. Sonra iyi açıklamayı geri koy.
+
+<Box type="answer">
+Güçlü bir model `list_pantry` adından yine de tahmin edebilir. Daha küçük bir model duraksar, evde ne olduğunu sana sorar ya da aracı hiç kullanmaz. Bağlı sunucu sayısı arttıkça etki büyür: model onlarca araç arasından yalnızca bu kısa yazılara bakarak seçim yapar.
+</Box>
+
+## Çalışmazsa
+
+| Gördüğün | Yapman gereken |
+|---|---|
+| `spawn uv ENOENT` ya da “command not found” | Uygulama `uv` programını bulamıyor. `"uv"` yerine tam yolunu yaz. Yolu `which uv` (macOS, Linux) ya da `where.exe uv` (Windows) ile öğrenirsin. |
+| Sunucu listede yok | JSON titizdir: eksik bir virgül ya da sonda kalmış fazladan bir virgül var mı, bak. |
+| “Server disconnected” | Aynı komutu terminalde çalıştır. Sessiz kalıyorsa sorun yok; hata yazıyorsa sebep odur. Sunucuda `print()` kalmış mı? |
+| Değişikliklerin görünmüyor | Uygulamayı yeniden başlat. Eski hâli yüklü kalmış. |
+
+<Quiz items={[
+  { q: 'Ayar dosyasına aslında ne yazıyorsun?', options: ['Sunucunun kodunu', 'Sunucunu başlatan komutu', 'Bir web sitesinin adresini'], answer: 1, why: 'stdio’da sunucuyu uygulamanın kendisi başlatır ve durdurur.' },
+  { q: 'Neden tam yol gerekiyor?', options: ['Uygulama sunucuyu başka bir klasörden başlatıyor', 'JSON öyle istiyor', 'Daha hızlı'], answer: 0, why: 'Klasörü bilinmeyen bir server.py hiçbir şey ifade etmez, uygulama da senin klasöründe değil.' },
+  { q: 'Hatırla (5. ders): Claude Desktop burada ne oluyor?', options: ['Sunucu', 'Host', 'Araç'], answer: 1, why: 'Model ve MCP client onun içinde, neye izin verileceğine de o karar veriyor.' },
+]} />

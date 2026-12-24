@@ -1,0 +1,23 @@
+---
+import { ui, langOf } from '../../data/learn';
+interface Props { text: string }
+const t = ui[langOf(Astro.url)];
+---
+<button type="button" class="copy" data-copy={Astro.props.text} data-ok={t.copied}>{t.copy}</button>
+
+<script>
+  document.addEventListener('click', async (e) => {
+    const b = (e.target as Element).closest<HTMLButtonElement>('[data-copy]');
+    if (!b) return;
+    const label = b.textContent;
+    if (label === b.dataset.ok) return;
+    try { await navigator.clipboard.writeText(b.dataset.copy!); } catch { return; }
+    b.textContent = b.dataset.ok!;
+    setTimeout(() => { b.textContent = label; }, 1500);
+  });
+</script>
+
+<style>
+  .copy { font: inherit; font-size: 0.82rem; padding: 0.2rem 0.7rem; border-radius: 6px; border: 1px solid var(--rule); background: var(--bg); color: var(--ink-soft); cursor: pointer; }
+  .copy:hover { color: var(--accent); border-color: var(--accent); }
+</style>

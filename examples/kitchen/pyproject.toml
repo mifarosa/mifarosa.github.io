@@ -1,0 +1,15 @@
+[project]
+name = "kitchen"
+version = "1.0.0"
+description = "Example code for the mifarosa.com course on AI agents and MCP servers"
+requires-python = ">=3.11"
+dependencies = [
+  "mcp[cli]==2.4.1",
+  "ollama==0.6.5",
+]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

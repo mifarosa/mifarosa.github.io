@@ -60,4 +60,20 @@ const unfiltered = defineCollection({
   }),
 });
 
-export const collections = { projects, games, blog, unfiltered };
+// Course lessons: src/content/learn/<course>/<lang>/<slug>.mdx. Every lesson needs both languages under the
+// same file name (checked in src/data/learn.ts)
+const learn = defineCollection({
+  loader: glob({ pattern: '**/*.mdx', base: './src/content/learn' }),
+  schema: z.object({
+    title: z.string(),
+    description: z.string(),
+    goal: z.string(),                          // what the reader has at the end, shown at the top
+    order: z.number(),
+    minutes: z.number(),
+    code: z.boolean().default(true),           // false: nothing to type in this lesson
+    checked: z.coerce.date(),                  // when the facts and code were last checked
+    sources: z.array(z.object({ label: z.string(), url: z.string().url() })).default([]),
+  }),
+});
+
+export const collections = { projects, games, blog, unfiltered, learn };

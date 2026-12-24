@@ -1,0 +1,111 @@
+---
+// A run of examples/kitchen/agent.py, one message at a time. Without JavaScript every message is simply visible.
+import { ui, langOf } from '../../data/learn';
+const lang = langOf(Astro.url);
+const t = ui[lang];
+const L = {
+  en: {
+    title: 'Watch an agent work', caption: 'A prepared example of the agent from lesson 4. No live model runs on this page.',
+    model: 'Model', code: 'Your code', user: 'You',
+    steps: [
+      ['user', 'I want to cook menemen. Put whatever is missing on my shopping list.', '', 'You give a goal, not a list of instructions.'],
+      ['model', 'I need the recipe first.', 'get_recipe("menemen")', 'The model can’t open your recipe book. It asks for a tool.'],
+      ['code', '', 'eggs, tomatoes, peppers', 'Your code runs the function and hands the result back.'],
+      ['model', 'Now, what is at home?', 'list_pantry()', 'It reads the result and picks the next step by itself.'],
+      ['code', '', 'eggs: 4, tomatoes: 3, onions: 1, rice: 500 g', 'Again your code does the work.'],
+      ['model', 'Peppers are missing.', 'add_to_shopping_list("peppers")', 'Nobody wrote “if peppers are missing”. The model compared the two lists.'],
+      ['code', '', 'shopping list: peppers', 'This tool changes something. Lesson 9 adds an “are you sure?” here.'],
+      ['model', 'You have eggs and tomatoes. I added peppers to your shopping list.', '', 'No tool wanted this time, so the loop ends. This is the answer.'],
+    ],
+  },
+  tr: {
+    title: 'Bir agent’ı çalışırken izle', caption: '4. dersteki agent’ın önceden hazırlanmış bir örneği. Bu sayfada canlı bir model çalışmıyor.',
+    model: 'Model', code: 'Senin kodun', user: 'Sen',
+    steps: [
+      ['user', 'Menemen yapmak istiyorum. Eksik ne varsa alışveriş listeme ekle.', '', 'Tek tek talimat değil, bir hedef veriyorsun.'],
+      ['model', 'Önce tarife bakmam lazım.', 'get_recipe("menemen")', 'Model senin tarif defterini açamaz. Bir araç (tool) ister.'],
+      ['code', '', 'yumurta, domates, biber', 'Fonksiyonu senin kodun çalıştırır ve sonucu modele geri verir.'],
+      ['model', 'Peki evde ne var?', 'list_pantry()', 'Sonucu okur ve sıradaki adımı kendisi seçer.'],
+      ['code', '', 'yumurta: 4, domates: 3, soğan: 1, pirinç: 500 g', 'İşi yine senin kodun yapar.'],
+      ['model', 'Biber eksik.', 'add_to_shopping_list("biber")', 'Kimse “biber yoksa” diye bir kural yazmadı. İki listeyi model karşılaştırdı.'],
+      ['code', '', 'alışveriş listesi: biber', 'Bu araç bir şeyi değiştiriyor. 9. derste buraya “emin misin?” sorusu ekleyeceğiz.'],
+      ['model', 'Yumurta ve domates var. Biberi alışveriş listene ekledim.', '', 'Bu kez araç istemedi, döngü bitti. Cevap bu.'],
+    ],
+  },
+}[lang];
+const who: Record<string, string> = { user: L.user, model: L.model, code: L.code };
+---
+<figure class="loop" data-step={t.step} data-next={t.nextStep} data-restart={t.restart}>
+  <p class="title">{L.title}</p>
+  <div class="cast" aria-hidden="true">
+    <span data-who="user">{L.user}</span>
+    <span data-who="model">{L.model}</span>
+    <svg viewBox="0 0 60 40" width="60" height="40"><path d="M6 13h44m-8-7 8 7-8 7M54 28H10m8-7-8 7 8 7" /></svg>
+    <span data-who="code">{L.code}</span>
+  </div>
+  <ol>
+    {L.steps.map(([from, text, code, note]) => (
+      <li data-from={from}>
+        <span class="who">{who[from]}</span>
+        <div class="bubble">{text && <span>{text}</span>}{code && <code>{code}</code>}</div>
+        <p class="note">{note}</p>
+      </li>
+    ))}
+  </ol>
+  <div class="ctrl" hidden>
+    <button type="button" class="back">{t.back}</button>
+    <button type="button" class="next">{t.nextStep}</button>
+    <span class="pos" aria-live="polite"></span>
+  </div>
+  <figcaption>{L.caption}</figcaption>
+</figure>
+
+<script>
+  document.querySelectorAll<HTMLElement>('.loop').forEach((root) => {
+    const items = [...root.querySelectorAll<HTMLElement>('li')];
+    const back = root.querySelector<HTMLButtonElement>('.back')!;
+    const next = root.querySelector<HTMLButtonElement>('.next')!;
+    let at = 0;
+    const show = () => {
+      items.forEach((li, i) => { li.hidden = i > at; li.classList.toggle('now', i === at); });
+      root.querySelectorAll<HTMLElement>('.cast span').forEach((s) => s.classList.toggle('now', s.dataset.who === items[at].dataset.from));
+      back.disabled = at === 0;
+      next.textContent = at === items.length - 1 ? root.dataset.restart! : root.dataset.next!;
+      root.querySelector('.pos')!.textContent = `${root.dataset.step} ${at + 1} / ${items.length}`;
+    };
+    back.addEventListener('click', () => { at--; show(); });
+    next.addEventListener('click', () => { at = at === items.length - 1 ? 0 : at + 1; show(); });
+    root.classList.add('js');
+    root.querySelector<HTMLElement>('.ctrl')!.hidden = false;
+    show();
+  });
+</script>
+
+<style>
+  .loop { border: 1px solid var(--rule); border-radius: 16px; background: var(--surface); padding: 1.25rem; margin: 1.75rem 0; }
+  .title { font-weight: 700; font-size: 1.1rem; margin-bottom: 0.9rem !important; }
+  .cast { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 1.1rem; font-size: 0.9rem; font-weight: 600; }
+  .cast span { padding: 0.35rem 0.9rem; border-radius: 999px; border: 2px solid var(--rule); color: var(--muted); }
+  .cast span:first-child { margin-right: auto; }
+  .cast span.now { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  .cast path { fill: none; stroke: var(--muted); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+  ol { list-style: none; padding: 0 !important; margin: 0 !important; display: grid; gap: 0.7rem; }
+  li { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 0.2rem 0.8rem; margin: 0 !important; }
+  li[hidden] { display: none; }
+  .who { font-size: 0.85rem; font-weight: 700; color: var(--muted); padding-top: 0.5rem; }
+  .bubble { display: flex; flex-wrap: wrap; gap: 0.3rem 0.7rem; align-items: center; justify-self: start; padding: 0.45rem 0.85rem; border-radius: 12px; background: var(--bg); border: 1px solid var(--rule); }
+  li[data-from='user'] .bubble { background: var(--accent-soft); border-color: transparent; }
+  li[data-from='code'] .bubble { border-left: 4px solid var(--ok); }
+  .bubble code { overflow-wrap: anywhere; border: 0 !important; background: none !important; padding: 0 !important; color: var(--info); }
+  li[data-from='code'] code { color: var(--ok); }
+  .note { grid-column: 2; margin: 0 !important; font-size: 0.92rem; color: var(--ink-soft); }
+  .js li:not(.now) .note { display: none; }
+  .ctrl { display: flex; align-items: center; gap: 0.6rem; margin-top: 1.2rem; }
+  .ctrl[hidden] { display: none; }
+  .ctrl button { font: inherit; font-weight: 700; padding: 0.45rem 1.2rem; border-radius: 999px; border: 1px solid var(--rule); background: var(--bg); color: var(--ink); cursor: pointer; }
+  .ctrl button:disabled { opacity: 0.45; cursor: default; }
+  .ctrl .next { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+  .pos { font-size: 0.88rem; color: var(--muted); }
+  figcaption { margin-top: 1rem; font-size: 0.88rem; color: var(--muted); }
+  @media (max-width: 600px) { li { grid-template-columns: 1fr; } .note { grid-column: 1; } .cast { gap: 0.35rem; font-size: 0.82rem; } .cast span { padding: 0.3rem 0.65rem; } .cast svg { width: 34px; } }
+</style>

@@ -1,0 +1,86 @@
+---
+title: What is an agent?
+description: Chatbot, workflow or agent? Three pictures that clear up most of the confusion.
+goal: you can look at any “AI agent” product and say whether it really is one, and why.
+order: 1
+minutes: 8
+code: false
+checked: 2026-12-24
+sources:
+  - { label: "Anthropic: Building effective agents", url: "https://www.anthropic.com/engineering/building-effective-agents" }
+---
+
+“Agent” is on every product page these days, often on things that are just a chat window. So let’s start with a definition you can test:
+
+> An agent is a program in which **a language model chooses the next step**, using tools, until a goal is reached.
+
+Three parts: a model, some tools, and a loop. You will build all three in this course, in fewer than 100 lines of Python.
+
+## Three ways to use a model
+
+<Kinds />
+
+All three use the same kind of model. What differs is **who decides what happens next**:
+
+- **Chatbot:** nothing happens next. You ask, it answers with text.
+- **Workflow:** *you* decided, in advance, in code. First summarise, then translate, then send. The model does some of the steps.
+- **Agent:** *the model* decides, while it runs. It looks at the last result and picks what to do now.
+
+## Everyday picture: getting dinner on the table
+
+You come home hungry.
+
+- **The cookbook** tells you how menemen is made. It doesn’t know your fridge. That’s the chatbot.
+- **The meal kit** arrives with numbered steps. It works every time, as long as you want exactly that dish. That’s the workflow.
+- **The friend who cooks** opens the fridge, sees there are no peppers, checks what else is possible, and sends you to the shop for one thing. That’s the agent.
+
+The friend is the most flexible. The friend is also the slowest, the most expensive, and the only one who might surprise you. That trade-off is real, and lesson 10 comes back to it.
+
+## Watch one work
+
+Click through the example. Look for the moment when the model decides something nobody wrote down.
+
+<AgentLoop />
+
+Two things to notice:
+
+1. **The model never touches your kitchen.** It can only write text. It *asks* for a tool, and your code decides whether to run it.
+2. **There is no rule that says “if peppers are missing, add them”.** You gave a goal. The model compared the recipe with the pantry.
+
+<Box type="new" title="What is a “model” here?">
+A large language model (LLM) is a program that has learned from huge amounts of text to predict what comes next. That turns out to be enough to answer questions, write code, and, as you’ll see, say “I’d like to use this tool now”. ChatGPT, Claude and Gemini are apps built on such models. In this course you’ll run a small one on your own computer.
+</Box>
+
+## Agent or not?
+
+Think about these before you open the answers.
+
+**A.** A web shop form that uses a model to sort each message into “return”, “delivery” or “other”, and then forwards it.
+
+<Box type="answer">
+**Workflow.** The path is always the same: sort, then forward. The model does one step but never chooses the next one.
+</Box>
+
+**B.** A coding assistant that reads files, runs the tests, sees one fail, opens another file and tries again.
+
+<Box type="answer">
+**Agent.** What it does after the failing test depends on what it read. Nobody could have written that list of steps beforehand.
+</Box>
+
+**C.** A chat window that answers questions about your holiday policy from a document.
+
+<Box type="answer">
+**Chatbot.** Useful, but it takes no steps. If it could also check your remaining days and file the request, and chose when to do that, it would be on its way to being an agent.
+</Box>
+
+## Do you always want an agent?
+
+No. If you can write the steps down, write them down. A workflow is cheaper, faster and easier to test. Anthropic’s guide gives the same advice: start with the simplest thing that works, and add freedom only when the task needs it.
+
+Good tasks for an agent have steps you **can’t predict**, results you **can check**, and mistakes you **can undo**. A shopping list fits nicely.
+
+<Quiz items={[
+  { q: 'What is the real difference between a workflow and an agent?', options: ['Agents use bigger models', 'In an agent, the model picks the next step', 'Workflows can’t use tools'], answer: 1, why: 'Both can use the same models and the same tools. The question is who decides the path.' },
+  { q: 'The model wants to know what is in your pantry. What does it do?', options: ['It opens the pantry file', 'It searches the internet', 'It asks for a tool, and your code runs it'], answer: 2, why: 'A model only produces text. Everything that really happens is done by your code.' },
+  { q: 'Every night you turn the same report into the same email. What do you build?', options: ['A workflow', 'An agent'], answer: 0, why: 'You know the steps, so write them down. It will be cheaper and more reliable.' },
+]} />

@@ -1,0 +1,148 @@
+---
+title: Agent döngüsü
+description: Modeli bir döngüye koyunca adımlarını kendisi planlayabilir. Bir agent’ın bütün sırrı bu.
+goal: tarife bakan, evdeki malzemeyi kontrol eden ve alışveriş listesini kendi yazan bir mutfak agent’ın olacak.
+order: 4
+minutes: 20
+checked: 2026-12-24
+sources:
+  - { label: "Anthropic: Building effective agents (İngilizce)", url: "https://www.anthropic.com/engineering/building-effective-agents" }
+  - { label: "Ollama belgeleri: Tool calling (İngilizce)", url: "https://docs.ollama.com/capabilities/tool-calling" }
+---
+
+Önceki derste model tek bir araç istedi, biz çalıştırdık ve program bitti. “Kaç yumurtam var?” sorusu için bu yeter. “Menemen yapmak istiyorum, eksik ne varsa alışveriş listeme ekle” için yetmez. Orada önce tarif, sonra evdeki malzeme, sonra karşılaştırma, en son da liste lazım.
+
+Bu adımları tek tek kendin de yazabilirsin. Ama yarınki soru başka adımlar ister. Onun yerine sıradaki adımı modele seçtiriyoruz ve **yapacak işi kalmayana kadar sormaya devam ediyoruz**.
+
+## Günlük hayattan bir benzetme
+
+Sen mutfaktasın, bir arkadaşın da telefonda sana yardım ediyor. Hiçbir şeyi göremiyor, hiçbir şeye dokunamıyor. “Tarifi okusana” diyor, okuyorsun. “Dolapta ne var?” diyor, bakıyorsun. “Listeye biber yaz” diyor, yazıyorsun. “Tamam, hazırsın” dediğinde telefonu kapatıyorsun.
+
+Arkadaşın model, sen kodsun. Telefon görüşmesi de döngü.
+
+<AgentLoop />
+
+## Aynı şey, akış şeması olarak
+
+<Loop />
+
+Bir agent’ın yaptığı her şey bu birkaç kutuda. Daha büyük agent’larda daha çok araç ve daha çok güvenlik kontrolü olur, ama döngü aynıdır.
+
+## Kod
+
+Önceki dosyaların yanına `agent.py` adında bir dosya oluştur ve şunu yapıştır. Uzun görünüyor ama çoğu mutfağın kendisi: veriler ve üç küçük fonksiyon. Asıl agent en sondaki bölüm.
+
+<CodeFile file="agent.py" />
+
+Çalıştır:
+
+<Terminal cmd="uv run agent.py" output={`[1] get_recipe({'dish': 'menemen'}) -> {'dish': 'menemen', 'needs': ['eggs', 'tomatoes', 'peppers']}
+[2] list_pantry({}) -> {'eggs': '4', 'tomatoes': '3', 'onions': '1', 'rice': '500 g'}
+[3] add_to_shopping_list({'item': 'peppers'}) -> {'shopping_list': ['peppers']}
+You have eggs and tomatoes. I added peppers to your shopping list.`} />
+
+Senin çıktın kelimesi kelimesine aynı olmayacak. Model önce dolaba bakabilir, tek adımda iki araç isteyebilir ya da cevabı başka türlü yazabilir. Bu normal: **ona bir senaryo değil, bir hedef verdin**.
+
+<Box type="tip" title="Kod neden İngilizce?">
+Fonksiyon adlarını ve açıklamaları model de okuyor. Küçük modeller genelde İngilizcede daha iyi, o yüzden kodu ve malzemeleri İngilizce tuttuk. Her şey çalıştıktan sonra son satırdaki hedefi Türkçe yazıp farkı kendin gör.
+</Box>
+
+## Nasıl çalışıyor, parça parça
+
+### 1. Araçlar
+
+<CodeFile file="agent.py" from="def get_recipe" to="def add_to_shopping_list" />
+
+Bildiğin bir fonksiyon. Model için iki ayrıntı önemli:
+
+- **Açıklama metni (docstring)**, yani üç tırnak içindeki yazı. Model aracı *ne zaman* kullanacağına buna bakarak karar verir. Yazı belirsizse agent’ın da kafası karışır.
+- **Hata bir çökme değil, bir cevap.** Model pizza isterse “No recipe for pizza. Known dishes: menemen, tomato rice” (pizza tarifi yok, bilinen yemekler şunlar) yazısını okur ve başka bir şey deneyebilir.
+
+### 2. Aracı güvenle çalıştırmak
+
+<CodeFile file="agent.py" from="def run_tool" to="# ---- The agent" />
+
+Model bize yalnızca bir isim ve birkaç argüman gönderir, o da yazı olarak. İsmi yanlış yazabilir, bir argümanı unutabilir. `run_tool` ismi bizim `TOOLS` listemizde arar, yani **o listede olmayan hiçbir şey çalışamaz**. Her hatayı da modelin okuyabileceği bir yazıya çevirir.
+
+<Box type="new" title="**arguments ne demek?">
+`arguments`, `{"dish": "menemen"}` gibi bir sözlük (dictionary). Baştaki iki yıldız onu açar. Yani `get_recipe(**arguments)` yazmak, `get_recipe(dish="menemen")` yazmakla aynıdır.
+</Box>
+
+### 3. Döngü
+
+<CodeFile file="agent.py" from="def run_agent" to="if __name__" />
+
+Akış şemasıyla yan yana oku:
+
+1. `messages` agent’ın hafızasıdır. Model iki çağrı arasında hiçbir şey hatırlamaz, bu yüzden her seferinde konuşmanın tamamını göndeririz.
+2. `chat(...)` modele sorar ve araç listesini eline verir.
+3. `tool_calls` boşsa gelen yazı cevaptır, iş bitmiştir.
+4. Doluysa her aracı çalıştırır, sonucu `messages` listesine ekler ve başa döneriz.
+5. `MAX_STEPS` imdat frenidir. Kafası karışan bir model aynı aracı sonsuza kadar isteyebilir. Bu sınır onu 8 turda durdurur.
+
+<Box type="tip">
+Bir kereliğine döngünün sonunda `messages` listesini ekrana yazdır ve baştan sona oku. Konuşmanın tamamını görmek, agent’ları her şemadan daha iyi anlatır.
+</Box>
+
+<Box type="claude" title="yerel model yerine buluttaki bir model için">
+Döngü aynı, yalnızca alan adları değişiyor. Bu dosya `agent.py` içindeki araçları olduğu gibi kullanıyor:
+
+<CodeFile file="agent_claude.py" />
+
+`uv run --with anthropic agent_claude.py` ile çalıştır. `ANTHROPIC_API_KEY` ortam değişkeninde bir [API anahtarı](https://platform.claude.com/) gerekir ve çağrılar ücretlidir. Anahtarı asla kodun içine yapıştırma. Bu sürümü canlı servisle değil, API’nin yerine geçen bir test sunucusuyla denedik.
+</Box>
+
+## Şimdi sen değiştir
+
+**Sıra sende:** Biberi aldın, listede durmasına gerek yok. Agent’a alışveriş listesinden bir şey *çıkaran* bir araç ver. Şuradan başla ve boşlukları doldur:
+
+```python
+def remove_from_shopping_list(item: str) -> dict:
+    """_____"""
+    if item in SHOPPING:
+        _____
+    return {"shopping_list": SHOPPING}
+```
+
+Sonra şu hedefi dene: “Add milk and bread to my list, then take bread off again.” (Listeme süt ve ekmek ekle, sonra ekmeği geri çıkar.)
+
+<Box type="hint">
+Python listelerinin `.remove(...)` diye bir metodu var. Bir de şu: fonksiyonu yazmak yetmez. Agent onun varlığından nasıl haberdar olacak? Diğer üç aracın sıralandığı yeri bul.
+</Box>
+
+<Box type="answer">
+```python
+def remove_from_shopping_list(item: str) -> dict:
+    """Remove one ingredient from the shopping list, for example because it was bought.
+
+    Args:
+        item: The ingredient to remove
+    """
+    if item in SHOPPING:
+        SHOPPING.remove(item)
+    return {"shopping_list": SHOPPING}
+
+
+TOOLS = {f.__name__: f for f in [
+    list_pantry, get_recipe, add_to_shopping_list, remove_from_shopping_list,
+]}
+```
+
+Ardından dosyanın son satırındaki hedefi değiştir. Döngüye hiç dokunmadık. Bu tasarım tam da bu yüzden büyüyebiliyor: yeni beceri, yeni fonksiyon.
+</Box>
+
+## Çalışmazsa
+
+| Gördüğün | Yapman gereken |
+|---|---|
+| `Failed to connect to Ollama` | Ollama çalışmıyor. Uygulamayı aç ya da ikinci bir terminalde `ollama serve` çalıştır. |
+| `model "qwen3:4b" not found` | Önce modeli indir: `ollama pull qwen3:4b`. |
+| Hiç araç kullanmadan cevap veriyor | Küçük modeller bunu bazen yapar. Tekrar çalıştır, açıklamaları netleştir ya da `qwen3:8b` gibi daha büyük bir model dene. |
+| `Stopped: too many steps.` | Model aynı yerde dönüp durmuş. Yazdırılan satırlara bak: hangi sonucu anlamamış? |
+| Çok yavaş | İlk çalıştırmada model belleğe yüklenir. Sonrası bilgisayarının hızına bağlı. |
+
+<Quiz items={[
+  { q: 'Her şey yolunda giderse döngüyü ne bitirir?', options: ['Modelin yazısında “bitti” demesi', 'Modelin araç istemeden cevap vermesi', 'Bütün araçların birer kez kullanılması'], answer: 1, why: 'Sihirli bir kelime aramıyoruz. Araç isteği yoksa gelen yazı cevaptır.' },
+  { q: 'get_recipe fonksiyonunu kim çalıştırır?', options: ['Model', 'Ollama', 'Bizim Python kodumuz'], answer: 2, why: 'Model yalnızca bir isim ve argüman gönderir. Çalıştırıp çalıştırmamaya bizim kodumuz karar verir.' },
+  { q: 'Hatırla (1. ders): bunu iş akışı değil de agent yapan ne?', options: ['Yerel bir model kullanması', 'Sıradaki adımı modelin seçmesi', 'Birden fazla aracı olması'], answer: 1, why: 'İş akışları da araç kullanabilir. Fark, yolu kimin seçtiğinde.' },
+]} />

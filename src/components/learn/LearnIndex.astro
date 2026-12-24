@@ -1,0 +1,94 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import LangSwitch from './LangSwitch.astro';
+import AgentLoop from './AgentLoop.astro';
+import { ui, lessons, slugOf, lessonUrl, indexUrl, indexAlternates, examplesUrl, type Lang } from '../../data/learn';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = ui[lang];
+const list = await lessons(lang);
+---
+<BaseLayout title={t.courseTitle} description={t.courseLede} lang={lang} alternates={indexAlternates}>
+  <LangSwitch lang={lang} en={indexUrl('en')} tr={indexUrl('tr')} />
+  <h1>{t.courseTitle}</h1>
+  <p class="lede">{t.courseLede}</p>
+  <ul class="facts">{t.facts.map((f) => <li>{f}</li>)}</ul>
+  <p class="go"><a class="button" id="go" href={lessonUrl(lang, slugOf(list[0]))} data-resume={t.resume}>{t.start}</a></p>
+
+  <AgentLoop />
+
+  <div class="list-head">
+    <h2>{t.lessons}</h2>
+    <p class="count" id="count" data-text={t.progress} hidden></p>
+  </div>
+  <p class="who">{t.who}</p>
+  <ol class="lessons">
+    {list.map((l) => (
+      <li data-slug={slugOf(l)}>
+        <a href={lessonUrl(lang, slugOf(l))}>
+          <span class="num" aria-hidden="true">{l.data.order}</span>
+          <span class="text">
+            <strong>{l.data.title}</strong>
+            <span class="desc">{l.data.description}</span>
+          </span>
+          <span class="side">{l.data.minutes} {t.minutes}{!l.data.code && <span> · {t.noCode}</span>}<span class="done" hidden>{t.done}</span></span>
+        </a>
+      </li>
+    ))}
+  </ol>
+  <p class="files"><a href={examplesUrl} rel="noopener">{t.allFiles}</a></p>
+</BaseLayout>
+
+<script>
+  import { doneLessons } from '../../scripts/learn';
+  const done = doneLessons();
+  const items = [...document.querySelectorAll<HTMLElement>('.lessons li')];
+  let finished = 0;
+  for (const li of items) {
+    if (!done.has(li.dataset.slug!)) continue;
+    finished++;
+    li.classList.add('is-done');
+    li.querySelector<HTMLElement>('.done')!.hidden = false;
+  }
+  if (finished) {
+    const count = document.getElementById('count')!;
+    count.textContent = `${finished} / ${items.length} ${count.dataset.text}`;
+    count.hidden = false;
+    const next = items.find((li) => !li.classList.contains('is-done'));
+    if (next) {
+      const go = document.getElementById('go') as HTMLAnchorElement;
+      go.href = next.querySelector('a')!.href;
+      go.textContent = go.dataset.resume!;
+    }
+  }
+</script>
+
+<style>
+  h1 { font-size: clamp(1.9rem, 4.5vw, 2.7rem); font-weight: 800; letter-spacing: -0.025em; line-height: 1.12; margin: 1.25rem 0 0.9rem; text-wrap: balance; }
+  .facts { list-style: none; display: grid; gap: 0.35rem; margin: 1.1rem 0 1.5rem; color: var(--ink-soft); }
+  .facts li { padding-left: 1.6rem; position: relative; }
+  .facts li::before { content: '✓'; position: absolute; left: 0; color: var(--ok); font-weight: 700; }
+  .go { margin-bottom: 2.5rem; }
+  .list-head { display: flex; align-items: baseline; justify-content: space-between; margin-top: 3rem; }
+  h2 { font-size: 1.35rem; font-weight: 700; }
+  .count { color: var(--ok); font-weight: 700; font-size: 0.95rem; }
+  .who { color: var(--ink-soft); margin: 0.4rem 0 1.25rem; max-width: var(--measure); }
+  .lessons { list-style: none; border-top: 1px solid var(--rule); }
+  .lessons a { display: grid; grid-template-columns: 2.4rem 1fr auto; gap: 0 0.9rem; align-items: start; padding: 1rem 0.5rem; border-bottom: 1px solid var(--rule); color: var(--ink); text-decoration: none; }
+  .lessons a:hover { background: var(--surface); }
+  .lessons a:hover strong { color: var(--accent); }
+  .num { font-size: 1.35rem; font-weight: 800; color: var(--accent); line-height: 1.3; text-align: center; }
+  .is-done .num { color: var(--muted); }
+  .text { display: grid; gap: 0.15rem; }
+  .desc { color: var(--ink-soft); font-size: 0.95rem; line-height: 1.5; }
+  .side { color: var(--muted); font-size: 0.85rem; white-space: nowrap; padding-top: 0.2rem; text-align: right; }
+  .done { display: block; color: var(--ok); font-weight: 700; }
+  .done[hidden] { display: none; }
+  .files { margin-top: 1.25rem; }
+  @media (max-width: 600px) {
+    .lessons a { grid-template-columns: 1.8rem 1fr; }
+    .side { grid-column: 2; text-align: left; }
+    .done { display: inline; margin-left: 0.6rem; }
+  }
+</style>

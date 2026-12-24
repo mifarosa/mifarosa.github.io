@@ -1,0 +1,128 @@
+---
+title: MCP sunucunu yaz
+description: Mutfağı gerçek bir MCP sunucusuna çevir ve resmî test aracında dene.
+goal: kendi MCP sunucun çalışacak ve araçlarını MCP Inspector’da elinle çağırmış olacaksın.
+order: 6
+minutes: 25
+checked: 2026-12-24
+sources:
+  - { label: "MCP Python SDK (İngilizce)", url: "https://github.com/modelcontextprotocol/python-sdk" }
+  - { label: "MCP Inspector (İngilizce)", url: "https://github.com/modelcontextprotocol/inspector" }
+---
+
+Mutfak fonksiyonları zaten elinde. Onları sunucuya çevirmek için çoğunlukla her birinin üstüne tek bir satır ekliyorsun: `@mcp.tool()`. Bu derste model yok. Sunucu düşünmez, sunar.
+
+## Günlük hayattan bir benzetme
+
+4. derste mutfak kendi evindeydi. Şimdi duvarında menü asılı bir tezgâh açıyorsun. Menüyü okuyabilen herkes sipariş verebilir. Onların kim olduğunu bilmen gerekmez, onların da nasıl pişirdiğini bilmesi gerekmez.
+
+## Kod
+
+Bunu `kitchen` klasörüne `server.py` adıyla kaydet:
+
+<CodeFile file="server.py" />
+
+## Nasıl çalışıyor, parça parça
+
+### 1. Araçlar
+
+<CodeFile file="server.py" from="@mcp.tool(annotations=ToolAnnotations(read_only_hint=True))" to="@mcp.tool()" />
+
+Kütüphane üç bilgiyi fonksiyonundan kendisi çıkarır:
+
+- **isim:** fonksiyonun adı
+- **açıklama:** docstring
+- **parametreler:** tür ipuçları (type hints). `dish: str`, “dish adında, zorunlu bir yazı” olur.
+
+`ToolError`, modelin düzeltebileceği hatalar içindir. Mesaj modele gider, bu yüzden neyin *işe yarayacağını* söyle: “Known dishes: menemen, tomato rice”.
+
+`read_only_hint=True`, host’a “bu yalnızca bakar, hiçbir şeyi değiştirmez” der. Bazı uygulamalar sana ne zaman soracağına buna bakarak karar verir. Bu **bir ipucu, kilit değil**: dürüst olmayan bir sunucu da aynısını söyleyebilir. 9. dersin konusu bu.
+
+<Box type="new" title="@ ile başlayan satır ne yapıyor?">
+Bir fonksiyonun üstünde `@` ile başlayan satıra **decorator** denir. Fonksiyonun içindeki kodu değiştirmeden onu sarar. `@mcp.tool()`, “bu fonksiyonu menüye de yaz” demek.
+</Box>
+
+### 2. Kalıcı olan veri
+
+`agent.py` içinde alışveriş listesi program bitince kayboluyordu. Sunucuyu ise başka uygulamalar başlatıp durduruyor. O yüzden listeyi `server.py` dosyasının hemen yanındaki `shopping.json` içine kaydediyoruz.
+
+### 3. Bir kaynak ve bir hazır istek
+
+<CodeFile file="server.py" from="@mcp.resource" to="if __name__" />
+
+**Kaynağın (resource)** bir adresi var: `kitchen://shopping-list`, bir web sayfası gibi. **Hazır istek (prompt)** ise kullanıcının her seferinde aynı şeyi yazmasına gerek bırakmaz.
+
+### 4. Başlatmak
+
+`mcp.run()` sunucuyu stdio modunda başlatır: yazı girişinden mesaj bekler. Şimdi `uv run server.py` çalıştırırsan **hiçbir şey olmaz, ekrana da bir şey yazılmaz**. Doğrusu bu. Bir client bekliyor. Ctrl + C ile durdur.
+
+<Box type="warn">
+stdio sunucusunda asla `print()` kullanma. Yazı çıkışı, client’a giden hattın kendisi; mesajın konuşmanın ortasına düşer. Hata ararken `print("...", file=sys.stderr)` kullan.
+</Box>
+
+## Inspector’da dene
+
+**MCP Inspector**, client rolünü elinle oynadığın bir web sayfası. Çalışması için [Node.js](https://nodejs.org/) lazım (güncel LTS sürümünü kur, eski bir 22 ya da 24 kabul edilmeyebilir). Yalnızca test için gerekiyor.
+
+<Terminal cmd="uv run mcp dev server.py" />
+
+Tarayıcın açılacak. Sonra:
+
+1. Sunucuya bağlan (Connect).
+2. **Tools** bölümünü aç. Üç aracın, yazdığın açıklamalarla orada.
+3. `get_recipe` aracını seç, `menemen` yaz ve çalıştır.
+
+<figure>
+  <img src="/learn/inspector-menemen.webp" width="1920" height="1500" loading="lazy" alt="MCP Inspector’da listelenen üç mutfak aracı. get_recipe menemen ile çalıştırılmış, sonuçta eggs, tomatoes ve peppers görünüyor." />
+  <figcaption>Sunucumuz MCP Inspector’da. Üç araç, üç fonksiyondan geliyor.</figcaption>
+</figure>
+
+Şimdi `pizza` dene:
+
+<figure>
+  <img src="/learn/inspector-pizza.webp" width="1920" height="1500" loading="lazy" alt="MCP Inspector’da bir araç hatası: No recipe for pizza. Known dishes: menemen, tomato rice." />
+  <figcaption>İyi bir hata mesajı. Bunu okuyan model sırada ne deneyeceğini bilir.</figcaption>
+</figure>
+
+**Araçlarını burada modelmişsin gibi oku.** O da kodu göremiyor. Hangisini ne zaman kullanacağını anlar mıydın?
+
+## Şimdi sen değiştir
+
+Sunucuya `remove_from_shopping_list` adında bir araç ekle. Aynısını 4. derste agent için yazmıştın, o yüzden bu sefer şablon yok. İki fark var: liste bir dosyada duruyor ve listede olmayan bir ürün, modelin okuyabileceği bir hata vermeli.
+
+Inspector’ı yeniden başlat ve üç durumu dene: listede olan bir şeyi çıkar, olmayan bir şeyi çıkar, ardından kaynağa bak.
+
+<Box type="hint">
+Okuma ve kaydetme için `add_to_shopping_list`, hata için `get_recipe` fonksiyonuna bak. Bu araçta `read_only_hint=True` olmalı mı?
+</Box>
+
+<Box type="answer">
+```python
+@mcp.tool()
+def remove_from_shopping_list(item: str) -> list[str]:
+    """Remove one ingredient from the shopping list, for example because it was bought."""
+    items = load_shopping()
+    if item not in items:
+        raise ToolError(f"{item} is not on the list. On the list: {', '.join(items) or 'nothing'}")
+    items.remove(item)
+    SHOPPING_FILE.write_text(json.dumps(items))
+    return items
+```
+
+`read_only_hint` yok, çünkü bir şeyi değiştiriyor. Bunu `if __name__` satırının üstüne koy.
+</Box>
+
+## Çalışmazsa
+
+| Gördüğün | Yapman gereken |
+|---|---|
+| `uv run server.py` hiçbir şey yazmıyor | Doğrusu bu. Client bekliyor. Inspector’ı kullan. |
+| `npx: command not found` | Node.js’i kur, sonra yeni bir terminal aç. |
+| `cannot import name 'MCPServer'` | `mcp` paketinin eski sürümü kurulu. `uv add "mcp[cli]==2.4.1"` çalıştır. |
+| Yeni aracın listede yok | Inspector’ı Ctrl + C ile durdurup yeniden başlat. Fonksiyonun üstünde `@mcp.tool()` var mı? |
+
+<Quiz items={[
+  { q: 'Inspector’daki açıklama nereden geliyor?', options: ['Docstring’den', 'Ayrı bir dosyadan', 'Model yazıyor'], answer: 0, why: 'İsim, docstring ve tür ipuçları: kütüphane menüyü senin fonksiyonundan hazırlıyor.' },
+  { q: 'server.py dosyasını başlattın, terminal boş duruyor. Sorun ne?', options: ['Kod çöktü', 'Sorun yok, client bekliyor', 'Ollama çalışmıyor'], answer: 1, why: 'stdio sunucusu ancak bir client sorunca konuşur. Ollama’ya da hiç ihtiyacı yok.' },
+  { q: 'Hatırla (5. ders): okunacak bir şey olarak alışveriş listesi nedir?', options: ['araç (tool)', 'kaynak (resource)', 'hazır istek (prompt)'], answer: 1, why: 'Kaynaklar okumak içindir ve ne zaman yükleneceğine uygulama karar verir.' },
+]} />

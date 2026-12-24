@@ -1,0 +1,36 @@
+---
+// Why MCP: every app wired to every tool, versus one shared plug in the middle
+import { langOf } from '../../data/learn';
+const lang = langOf(Astro.url);
+const L = {
+  en: { before: 'Without MCP', bt: '3 apps × 3 services = 9 connections to write', after: 'With MCP', at: '3 + 3 = 6. Each side speaks MCP once', apps: ['Claude', 'VS Code', 'My agent'], tools: ['Kitchen', 'Calendar', 'Files'] },
+  tr: { before: 'MCP yokken', bt: '3 uygulama × 3 servis = yazılacak 9 bağlantı', after: 'MCP varken', at: '3 + 3 = 6. Her taraf MCP’yi bir kez konuşur', apps: ['Claude', 'VS Code', 'Agent’ım'], tools: ['Mutfak', 'Takvim', 'Dosyalar'] },
+}[lang];
+const y = [30, 80, 130];
+---
+<figure class="plugs">
+  {[false, true].map((mcp) => (
+    <div>
+      <strong>{mcp ? L.after : L.before}</strong>
+      <svg viewBox="0 0 320 160" role="img" aria-label={mcp ? L.at : L.bt}>
+        {mcp ? y.map((v) => <><path d={`M95 ${v}C125 ${v} 125 80 142 80`} /><path d={`M178 80C195 80 195 ${v} 225 ${v}`} /></>) : y.map((a) => y.map((b) => <path class="mess" d={`M95 ${a}L225 ${b}`} />))}
+        {y.map((v, i) => <><rect x="5" y={v - 16} width="90" height="32" rx="8" /><text x="50" y={v + 5}>{L.apps[i]}</text><rect x="225" y={v - 16} width="90" height="32" rx="8" /><text x="270" y={v + 5}>{L.tools[i]}</text></>)}
+        {mcp && <><rect class="hub" x="137" y="56" width="46" height="48" rx="10" /><text class="hubt" x="160" y="85">MCP</text></>}
+      </svg>
+      <span>{mcp ? L.at : L.bt}</span>
+    </div>
+  ))}
+</figure>
+
+<style>
+  .plugs { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 0.9rem; }
+  .plugs > div { border: 1px solid var(--rule); border-radius: 14px; background: var(--surface); padding: 1rem; display: grid; gap: 0.4rem; }
+  svg { width: 100%; }
+  rect { fill: var(--bg); stroke: var(--muted); stroke-width: 1.5; }
+  path { fill: none; stroke: var(--accent); stroke-width: 2.5; }
+  .mess { stroke: var(--muted); stroke-width: 1.5; }
+  .hub { fill: var(--accent); stroke: none; }
+  text { font: 600 14px var(--font-sans); fill: var(--ink); text-anchor: middle; }
+  .hubt { fill: var(--bg); font-weight: 800; }
+  span { font-size: 0.94rem; color: var(--ink-soft); }
+</style>

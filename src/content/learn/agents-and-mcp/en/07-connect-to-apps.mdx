@@ -1,0 +1,114 @@
+---
+title: Use it in real apps
+description: Connect your server to Claude Desktop, Claude Code or VS Code and talk to your kitchen.
+goal: an app you didn’t write is using the tools you did.
+order: 7
+minutes: 15
+checked: 2026-12-24
+sources:
+  - { label: "MCP: Connect to local servers", url: "https://modelcontextprotocol.io/docs/2026-07-28/develop/connect-local-servers" }
+  - { label: "Claude Code: MCP", url: "https://code.claude.com/docs/en/mcp" }
+  - { label: "VS Code: MCP servers", url: "https://code.visualstudio.com/docs/copilot/chat/mcp-servers" }
+---
+
+This is where the work in lesson 6 pays off. You won’t write any new code. You’ll tell an app how to **start your server**, and the app does the rest.
+
+<Cards arrows items={[
+  { title: '1. You add one entry', text: 'the command that starts server.py' },
+  { title: '2. The app starts it', text: 'and asks for the list of tools' },
+  { title: '3. You just talk', text: 'the app’s model uses your tools when it needs them', hot: true },
+]} />
+
+Pick **one** of the apps below. You only need the others if you use them.
+
+## First: the full path
+
+The app starts your server from its own folder, so it needs the **full path** to `kitchen`. Run this inside the folder and copy the result:
+
+<Terminal cmd="pwd" output="/Users/ada/kitchen" />
+
+Wherever you see `/FULL/PATH/kitchen` below, put your own path. On Windows, write it with double backslashes inside JSON files: `C:\\Users\\ada\\kitchen`.
+
+The command is the same for every app: `uv --directory /FULL/PATH/kitchen run server.py`. It means “go to that folder and run the server with the libraries installed there”.
+
+## Claude Desktop (macOS and Windows)
+
+Open **Settings → Developer → Edit Config**. That shows you a file called `claude_desktop_config.json`. Put this in it:
+
+```json
+{
+  "mcpServers": {
+    "kitchen": {
+      "command": "uv",
+      "args": ["--directory", "/FULL/PATH/kitchen", "run", "server.py"]
+    }
+  }
+}
+```
+
+If the file already has content, add only the `"kitchen"` part to the existing `mcpServers`. Then **quit Claude Desktop completely** (closing the window isn’t enough) and open it again.
+
+## Claude Code
+
+One command in the terminal:
+
+<Terminal cmd="claude mcp add kitchen -- uv --directory /FULL/PATH/kitchen run server.py" />
+
+Start `claude` and type `/mcp` to see whether it’s connected.
+
+## VS Code
+
+You need GitHub Copilot, with chat in **Agent** mode. Create a file `.vscode/mcp.json` in your project:
+
+```json
+{
+  "servers": {
+    "kitchen": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["--directory", "/FULL/PATH/kitchen", "run", "server.py"]
+    }
+  }
+}
+```
+
+Note that the first word is `servers` here, not `mcpServers`.
+
+## Talk to your kitchen
+
+Write to the app as you would to a person, without naming any tool:
+
+> I want to cook menemen tonight. What am I missing? Put it on my shopping list.
+
+The app will ask for permission before it uses a tool. **Read what it wants to do before you agree**; that habit is worth more than any setting. Then look into your `kitchen` folder: there’s a `shopping.json` with your list in it. An app you’ve never seen the code of just used your function.
+
+<Box type="tip">
+The prompt and the resource from lesson 6 show up too, in places that depend on the app. In Claude Code, type `/` to find `plan_dinner` and `@` to find the shopping list.
+</Box>
+
+<Box type="warn" title="The other direction">
+Adding a server to an app means **running somebody’s program on your computer**, with your permissions. Only add servers whose source you trust, just as you would with any program.
+</Box>
+
+## Change it yourself
+
+Change the docstring of `list_pantry` to just `"""Data."""`, restart the app and ask the same question. Compare what the model does. Then put the good text back.
+
+<Box type="answer">
+A strong model may still guess from the name `list_pantry`. A smaller one will hesitate, ask you what you have at home, or skip the tool. With many servers connected, the effect grows: the model chooses among dozens of tools by these short texts alone.
+</Box>
+
+## When it doesn’t work
+
+| What you see | What to do |
+|---|---|
+| `spawn uv ENOENT` or “command not found” | The app can’t find `uv`. Write its full path instead of `"uv"`. You get it with `which uv` (macOS, Linux) or `where.exe uv` (Windows). |
+| The server isn’t listed | JSON is strict: check for a missing comma or a leftover one at the end. |
+| “Server disconnected” | Run the exact command in a terminal. If it stays silent, it’s fine; if you see an error, that’s the cause. Is there a `print()` in the server? |
+| Your changes don’t show | Restart the app. It loaded the old version. |
+
+<Quiz items={[
+  { q: 'What do you really put in the config file?', options: ['The code of your server', 'The command that starts your server', 'The address of a website'], answer: 1, why: 'With stdio, the app starts the server itself and stops it again.' },
+  { q: 'Why the full path?', options: ['The app starts the server from a different folder', 'JSON requires it', 'It’s faster'], answer: 0, why: 'server.py means nothing without a folder, and the app isn’t in yours.' },
+  { q: 'From lesson 5: what is Claude Desktop here?', options: ['Server', 'Host', 'Tool'], answer: 1, why: 'It contains the model and the MCP client, and it decides what is allowed.' },
+]} />
