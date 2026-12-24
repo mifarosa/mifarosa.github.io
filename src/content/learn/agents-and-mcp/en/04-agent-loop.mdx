@@ -132,8 +132,8 @@ Then change the goal in the last line of the file. The loop did not change at al
 | What you see | What to do |
 |---|---|
 | `Failed to connect to Ollama` | Ollama isn’t running. Open the app, or run `ollama serve` in a second terminal. |
-| `model "qwen3:4b" not found` | Download it first: `ollama pull qwen3:4b`. |
-| It answers without using any tool | Small models do this sometimes. Run it again, make the docstrings clearer, or try a bigger model such as `qwen3:8b`. |
+| `model "qwen3.5:2b" not found` | Download it first: `ollama pull qwen3.5:2b`. |
+| It answers without using any tool | Small models do this sometimes. Run it again, make the docstrings clearer, or try a bigger model such as `qwen3.5:4b`. |
 | `Stopped: too many steps.` | The model went in circles. Look at the printed lines: which result did it not understand? |
 | It is very slow | The first run loads the model into memory. After that, speed depends on your computer. |
 

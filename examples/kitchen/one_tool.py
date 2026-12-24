@@ -1,6 +1,6 @@
 from ollama import chat
 
-MODEL = "qwen3:4b"
+MODEL = "qwen3.5:2b"
 
 PANTRY = {"eggs": "4", "tomatoes": "3", "onions": "1", "rice": "500 g"}
 

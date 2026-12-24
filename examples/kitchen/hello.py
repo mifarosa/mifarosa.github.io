@@ -1,6 +1,6 @@
 from ollama import chat
 
-MODEL = "qwen3:4b"
+MODEL = "qwen3.5:2b"
 
 response = chat(
     model=MODEL,
