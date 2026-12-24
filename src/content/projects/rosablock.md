@@ -1,10 +1,11 @@
 ---
 title: Rosablock
-subtitle: Calm falling-block puzzle for iOS and Android
+subtitle: Calm falling-block puzzle for the web, iOS and Android
 period: "2026"
 status: Beta
 tags: [React Native, Expo, TypeScript, Mobile]
 repo: https://github.com/mifarosa/rosablock
+demo: https://mifarosa.com/rosablock/
 icon: /apps/rosablock.png
 order: 11
 ---
