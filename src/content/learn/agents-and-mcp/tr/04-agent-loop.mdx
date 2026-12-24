@@ -84,6 +84,10 @@ Akış şemasıyla yan yana oku:
 Bir kereliğine döngünün sonunda `messages` listesini ekrana yazdır ve baştan sona oku. Konuşmanın tamamını görmek, agent’ları her şemadan daha iyi anlatır.
 </Box>
 
+<Box type="tip" title="Burada neden düşünmesine izin veriyoruz?">
+2. derste düşünmeyi `think=False` ile kapatmıştık. Burada kapatmıyoruz. Bu agent’ı denediğimizde liste, düşünme açıkken 4 denemenin 4’ünde, kapalıyken 6 denemenin yalnızca 3’ünde doğru çıktı. Kapalıyken evde zaten olan yumurtayı da listeye yazdığı oldu. Birkaç deneme bilimsel bir araştırma değil ama alışverişi gösteriyor: **düşünmek zaman alır, karşılığında daha iyi karar verir**.
+</Box>
+
 <Box type="claude" title="yerel model yerine buluttaki bir model için">
 Döngü aynı, yalnızca alan adları değişiyor. Bu dosya `agent.py` içindeki araçları olduğu gibi kullanıyor:
 
@@ -139,7 +143,7 @@ Ardından dosyanın son satırındaki hedefi değiştir. Döngüye hiç dokunmad
 | `model "qwen3.5:2b" not found` | Önce modeli indir: `ollama pull qwen3.5:2b`. |
 | Hiç araç kullanmadan cevap veriyor | Küçük modeller bunu bazen yapar. Tekrar çalıştır, açıklamaları netleştir ya da `qwen3.5:4b` gibi daha büyük bir model dene. |
 | `Stopped: too many steps.` | Model aynı yerde dönüp durmuş. Yazdırılan satırlara bak: hangi sonucu anlamamış? |
-| Çok yavaş | İlk çalıştırmada model belleğe yüklenir. Sonrası bilgisayarının hızına bağlı. |
+| Uzun süre hiçbir şey olmuyor | Model düşünüyor. Ekran kartı yoksa bir çalıştırma bir iki dakika sürebilir. İlk çalıştırmada bir de model belleğe yüklenir. |
 
 <Quiz items={[
   { q: 'Her şey yolunda giderse döngüyü ne bitirir?', options: ['Modelin yazısında “bitti” demesi', 'Modelin araç istemeden cevap vermesi', 'Bütün araçların birer kez kullanılması'], answer: 1, why: 'Sihirli bir kelime aramıyoruz. Araç isteği yoksa gelen yazı cevaptır.' },

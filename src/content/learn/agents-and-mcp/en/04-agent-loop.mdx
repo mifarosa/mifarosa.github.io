@@ -80,6 +80,10 @@ Read it next to the flow chart:
 Print `messages` at the end of the loop once and read it from top to bottom. Seeing the full conversation teaches more about agents than any diagram.
 </Box>
 
+<Box type="tip" title="Why we let it think here">
+In lesson 2 we switched reasoning off with `think=False`. Not here. In our test runs of this agent, the list was right 4 out of 4 times with thinking and only 3 out of 6 times without. Without it, the agent sometimes put eggs on the list that were already in the pantry. That’s a handful of runs, not a study, but it shows the trade: **thinking costs time and buys better decisions**.
+</Box>
+
 <Box type="claude" title="for a cloud model instead of a local one">
 The loop is the same; only the field names change. This file reuses the tools from `agent.py`:
 
@@ -135,7 +139,7 @@ Then change the goal in the last line of the file. The loop did not change at al
 | `model "qwen3.5:2b" not found` | Download it first: `ollama pull qwen3.5:2b`. |
 | It answers without using any tool | Small models do this sometimes. Run it again, make the docstrings clearer, or try a bigger model such as `qwen3.5:4b`. |
 | `Stopped: too many steps.` | The model went in circles. Look at the printed lines: which result did it not understand? |
-| It is very slow | The first run loads the model into memory. After that, speed depends on your computer. |
+| Nothing happens for a long time | The model is thinking. Without a graphics card, a run can take a minute or two. The very first one also loads the model into memory. |
 
 <Quiz items={[
   { q: 'What ends the loop when everything goes well?', options: ['The model says “done” in its text', 'The model replies without asking for a tool', 'All tools were used once'], answer: 1, why: 'We never look for a magic word. No tool request means that the reply is the answer.' },

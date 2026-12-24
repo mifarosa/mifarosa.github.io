@@ -80,7 +80,7 @@ Create a file called `hello.py` in the `kitchen` folder with this in it. Any cod
 
 <CodeFile file="hello.py" />
 
-<Terminal cmd="uv run hello.py" output="Hello! It's nice to meet you." />
+<Terminal cmd="uv run hello.py" output="Hello! I'm ready to help you with anything." />
 
 The first answer takes longer, because the model has to be loaded into memory. The wording changes from run to run.
 
@@ -94,6 +94,7 @@ The first answer takes longer, because the model has to be loaded into memory. T
 
 - `chat(...)` sends one request and waits for the answer.
 - `messages` is a list, because a conversation has many turns. Each message has a **role** (who is speaking: `user`, `assistant`, `system`, and soon `tool`) and a **content** (what they say).
+- `think=False` switches off the model’s silent reasoning. For a hello it’s a waste: the model can spend a minute thinking about one word. In lesson 4 we’ll need that reasoning and leave it on.
 
 Keep that list in mind. In lesson 4 it becomes the agent’s memory.
 

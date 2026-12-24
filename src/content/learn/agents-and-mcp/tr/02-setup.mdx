@@ -35,7 +35,7 @@ Komutu yaz ya da yapıştır, sonra Enter’a bas. Hiçbir şey olmuyor gibi gö
 
 <Terminal cmd="curl -fsSL https://ollama.com/install.sh | sh" />
 
-Şimdi modeli indir. Boyutu birkaç gigabayt olduğu için ilk seferinde biraz sürer.
+Şimdi modeli indir. Boyutu 3 GB’a yakın olduğu için ilk seferinde biraz sürer.
 
 <Terminal cmd="ollama pull qwen3.5:2b" />
 
@@ -80,7 +80,7 @@ Bu kurstaki her şey `kitchen` klasöründe geçiyor. Sonra yeni bir terminal a�
 
 <CodeFile file="hello.py" />
 
-<Terminal cmd="uv run hello.py" output="Hello! It's nice to meet you." />
+<Terminal cmd="uv run hello.py" output="Hello! I'm ready to help you with anything." />
 
 İlk cevap daha uzun sürer, çünkü modelin belleğe yüklenmesi gerekir. Cümle her çalıştırmada değişir.
 
@@ -94,6 +94,7 @@ Bu kurstaki her şey `kitchen` klasöründe geçiyor. Sonra yeni bir terminal a�
 
 - `chat(...)` tek bir istek gönderir ve cevabı bekler.
 - `messages` bir listedir, çünkü bir konuşmada birçok söz vardır. Her mesajın bir **rolü** (konuşan kim: `user`, `assistant`, `system`, yakında bir de `tool`) ve bir **içeriği** (ne dediği) olur.
+- `think=False` modelin sessizce düşünmesini kapatır. Bir merhaba için gereksiz: model tek bir kelimeyi bir dakika düşünebilir. 4. derste ise bu düşünmeye ihtiyacımız olacak ve açık bırakacağız.
 
 Bu listeyi aklında tut. 4. derste agent’ın hafızası olacak.
 
