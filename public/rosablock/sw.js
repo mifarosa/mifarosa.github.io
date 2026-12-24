@@ -7,9 +7,9 @@
  *   gets a new cache, so a cached copy is always right.
  */
 const PREFIX = 'rosablock-';
-const CACHE = PREFIX + '07bcafab4d19';
+const CACHE = PREFIX + '307b04c13fe1';
 const FILES = [
-  "_expo/static/js/web/index-a72e513824b7db813a4712a889dd92ac.js",
+  "_expo/static/js/web/index-c14fee06c67f29873fa17018212c09a9.js",
   "assets/assets/sounds/bomb.3a5d2f96cdb4c99627422b0d0b91c1fb.wav",
   "assets/assets/sounds/boom.7de9b8cc3a60827c9af87983937e7ef0.wav",
   "assets/assets/sounds/clear1.8c51e3135140a0ca975f6219cf205110.wav",
