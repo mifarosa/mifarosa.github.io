@@ -32,7 +32,12 @@ Save this as `agent_mcp.py`, next to `server.py`:
 
 <CodeFile file="agent_mcp.py" />
 
-<Terminal cmd="uv run agent_mcp.py" output={"[1] get_recipe({'dish': 'menemen'}) -> [\n  \"eggs\",\n  \"tomatoes\",\n  \"peppers\"\n]\n[2] list_pantry({}) -> {\n  \"eggs\": \"4\",\n  ...\n}\n[3] add_to_shopping_list({'item': 'peppers'}) -> [\n  \"peppers\"\n]\nYou have eggs and tomatoes. I added peppers to your shopping list."} />
+<Terminal cmd="uv run agent_mcp.py" output={`[1] get_recipe({'dish': 'menemen'}) -> eggs
+tomatoes
+peppers
+[2] list_pantry({}) -> {"eggs":"4","tomatoes":"3","onions":"1","rice":"500 g"}
+[3] add_to_shopping_list({'item': 'peppers'}) -> peppers
+You have eggs and tomatoes. I added peppers to your shopping list.`} />
 
 You don’t start `server.py` yourself. The agent does that, just as Claude Desktop did.
 
@@ -89,6 +94,7 @@ Change the goal to “What could I cook with what I have? Don’t buy anything.�
 |---|---|
 | “Connection closed” or a long wait at the start | The server didn’t start. Run `uv run server.py`: if it prints an error, fix that first. |
 | `No module named 'mcp'` | You ran `python agent_mcp.py`. Use `uv run agent_mcp.py`. |
+| A red or boxed “Tool … failed” message | That’s the server’s own log. The agent gets the error as text and carries on. |
 | The list already contains peppers | It’s saved in `shopping.json` now. Delete the file to start fresh. |
 | The agent uses only one of the tools | See the tips in lesson 4: clearer docstrings, or a bigger model. |
 

@@ -32,7 +32,12 @@ Bunu `server.py` dosyasının yanına `agent_mcp.py` adıyla kaydet:
 
 <CodeFile file="agent_mcp.py" />
 
-<Terminal cmd="uv run agent_mcp.py" output={"[1] get_recipe({'dish': 'menemen'}) -> [\n  \"eggs\",\n  \"tomatoes\",\n  \"peppers\"\n]\n[2] list_pantry({}) -> {\n  \"eggs\": \"4\",\n  ...\n}\n[3] add_to_shopping_list({'item': 'peppers'}) -> [\n  \"peppers\"\n]\nYou have eggs and tomatoes. I added peppers to your shopping list."} />
+<Terminal cmd="uv run agent_mcp.py" output={`[1] get_recipe({'dish': 'menemen'}) -> eggs
+tomatoes
+peppers
+[2] list_pantry({}) -> {"eggs":"4","tomatoes":"3","onions":"1","rice":"500 g"}
+[3] add_to_shopping_list({'item': 'peppers'}) -> peppers
+You have eggs and tomatoes. I added peppers to your shopping list.`} />
 
 `server.py` dosyasını senin başlatmana gerek yok. Claude Desktop’ın yaptığı gibi, onu agent başlatıyor.
 
@@ -89,6 +94,7 @@ Hedefi “What could I cook with what I have? Don’t buy anything.” yap (Elim
 |---|---|
 | “Connection closed” ya da başta uzun bir bekleme | Sunucu başlamamış. `uv run server.py` çalıştır: hata yazıyorsa önce onu düzelt. |
 | `No module named 'mcp'` | `python agent_mcp.py` çalıştırmışsın. `uv run agent_mcp.py` kullan. |
+| “Tool … failed” yazan bir kayıt | Bu, sunucunun kendi günlüğü. Agent hatayı yazı olarak alır ve devam eder. |
 | Listede biber zaten var | Liste artık `shopping.json` içinde saklanıyor. Sıfırdan başlamak için dosyayı sil. |
 | Agent araçlardan yalnızca birini kullanıyor | 4. dersteki önerilere bak: daha net docstring’ler ya da daha büyük bir model. |
 

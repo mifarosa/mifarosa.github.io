@@ -96,7 +96,7 @@ for call in response.message.tool_calls or []:
     messages.append({"role": "tool", "tool_name": call.function.name, "content": str(result)})
 ```
 
-You may see the model ask for only one of the two tools and then stop short, because our program only goes round once. That’s exactly the problem the next lesson solves.
+You may see the model ask for only one of the two tools and do the rest in its head, because our program only goes round once. With 6 times 2 that works; with harder sums it’s a gamble. That’s exactly the problem the next lesson solves.
 </Box>
 
 ## When it doesn’t work

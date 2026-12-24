@@ -128,7 +128,7 @@ TOOLS = {f.__name__: f for f in [
 ]}
 ```
 
-Then change the goal in the last line of the file. The loop did not change at all. That is why this design scales: new ability, new function.
+Then change the goal in the last line of the file. In the end, only milk should be on the list. The model may take a shortcut and never add the bread at all: you gave it a goal, not a script. The loop did not change at all. That is why this design scales: new ability, new function.
 </Box>
 
 ## When it doesn’t work

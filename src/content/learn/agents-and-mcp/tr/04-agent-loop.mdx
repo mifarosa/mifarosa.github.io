@@ -44,7 +44,7 @@ You have eggs and tomatoes. I added peppers to your shopping list.`} />
 Senin çıktın kelimesi kelimesine aynı olmayacak. Model önce dolaba bakabilir, tek adımda iki araç isteyebilir ya da cevabı başka türlü yazabilir. Bu normal: **ona bir senaryo değil, bir hedef verdin**.
 
 <Box type="tip" title="Kod neden İngilizce?">
-Fonksiyon adlarını ve açıklamaları model de okuyor. Küçük modeller genelde İngilizcede daha iyi, o yüzden kodu ve malzemeleri İngilizce tuttuk. Her şey çalıştıktan sonra son satırdaki hedefi Türkçe yazıp farkı kendin gör.
+Fonksiyon adlarını ve açıklamaları model de okuyor. Küçük modeller genelde İngilizcede daha iyi, o yüzden kodu ve malzemeleri İngilizce tuttuk. Her şey çalıştıktan sonra son satırdaki hedefi Türkçe yazıp farkı kendin gör: bizim denememizde liste yine doğru çıktı, ama modelin yazdığı Türkçe cevap saçma sapandı.
 </Box>
 
 ## Nasıl çalışıyor, parça parça
@@ -132,7 +132,7 @@ TOOLS = {f.__name__: f for f in [
 ]}
 ```
 
-Ardından dosyanın son satırındaki hedefi değiştir. Döngüye hiç dokunmadık. Bu tasarım tam da bu yüzden büyüyebiliyor: yeni beceri, yeni fonksiyon.
+Ardından dosyanın son satırındaki hedefi değiştir. Sonunda listede yalnızca süt kalmalı. Model kestirmeden gidip ekmeği hiç eklemeyebilir: ona bir senaryo değil, bir hedef verdin. Döngüye hiç dokunmadık. Bu tasarım tam da bu yüzden büyüyebiliyor: yeni beceri, yeni fonksiyon.
 </Box>
 
 ## Çalışmazsa
