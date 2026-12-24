@@ -1,0 +1,47 @@
+---
+// Host, client and server as nested boxes, with the kitchen project filled in
+import { langOf } from '../../data/learn';
+const lang = langOf(Astro.url);
+const L = {
+  en: { host: 'Host', hostx: 'the app you talk to: Claude Desktop, VS Code, your agent', model: 'Model', client: 'MCP client', clientx: 'one per server', server: 'MCP server', kitchen: 'Kitchen', files: 'Files', k: 'list_pantry, get_recipe, add_to_shopping_list', f: 'read_file, search_files', you: 'you build this' },
+  tr: { host: 'Host', hostx: 'konuştuğun uygulama: Claude Desktop, VS Code, senin agent’ın', model: 'Model', client: 'MCP client', clientx: 'her sunucu için bir tane', server: 'MCP sunucusu', kitchen: 'Mutfak', files: 'Dosyalar', k: 'list_pantry, get_recipe, add_to_shopping_list', f: 'read_file, search_files', you: 'bunu sen yazıyorsun' },
+}[lang];
+---
+<figure class="map">
+  <div class="host">
+    <p><strong>{L.host}</strong> {L.hostx}</p>
+    <div class="model">{L.model}</div>
+    <div class="client"><strong>{L.client}</strong><small>{L.clientx}</small></div>
+    <div class="client"><strong>{L.client}</strong><small>{L.clientx}</small></div>
+  </div>
+  <div class="wires" aria-hidden="true"><i></i><i></i></div>
+  <div class="servers">
+    <div class="server mine"><small>{L.server}</small><strong>{L.kitchen}</strong><code>{L.k}</code><em>{L.you}</em></div>
+    <div class="server"><small>{L.server}</small><strong>{L.files}</strong><code>{L.f}</code></div>
+  </div>
+</figure>
+
+<style>
+  .map { display: grid; grid-template-columns: 1.15fr 2.5rem 1fr; align-items: stretch; }
+  .host { border: 2px solid var(--ink-soft); border-radius: 16px; background: var(--surface); padding: 1rem; display: grid; grid-template-columns: 0.7fr 1fr; grid-template-rows: auto 1fr 1fr; gap: 0.8rem; }
+  .host p { grid-column: 1 / -1; margin: 0; font-size: 0.92rem; color: var(--ink-soft); line-height: 1.4; }
+  .host p strong { color: var(--ink); }
+  .model { grid-row: 2 / 4; display: grid; place-items: center; border-radius: 12px; border: 1.5px solid var(--accent); background: var(--accent-soft); font-weight: 700; }
+  .client { border: 1.5px solid var(--info); border-radius: 10px; padding: 0.6rem 0.7rem; display: grid; align-content: center; font-size: 0.92rem; }
+  small { color: var(--muted); font-size: 0.82rem; }
+  .wires { display: grid; grid-template-rows: 3.5rem 1fr 1fr; }
+  .wires i { align-self: center; height: 2px; background: var(--info); }
+  .wires i:first-child { grid-row: 2; }
+  .wires i:last-child { grid-row: 3; }
+  .servers { display: grid; gap: 0.8rem; }
+  .server { border: 1.5px solid var(--rule); border-radius: 12px; background: var(--surface); padding: 0.75rem 0.9rem; display: grid; gap: 0.15rem; align-content: center; }
+  .mine { border-color: var(--ok); }
+  .server code { font-size: 0.8rem; background: none; border: 0; padding: 0; overflow-wrap: anywhere; color: var(--ink-soft); }
+  em { font-size: 0.85rem; color: var(--ok); font-weight: 700; font-style: normal; }
+  @media (max-width: 700px) {
+    .map { grid-template-columns: 1fr; }
+    .wires { grid-template: 1.5rem / 1fr 1fr; }
+    .wires i, .wires i:first-child, .wires i:last-child { grid-row: 1; justify-self: center; width: 2px; height: 100%; }
+    .servers { grid-template-columns: 1fr 1fr; }
+  }
+</style>

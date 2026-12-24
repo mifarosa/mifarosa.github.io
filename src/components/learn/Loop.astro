@@ -1,0 +1,34 @@
+---
+// The agent loop as a flow chart
+import { langOf } from '../../data/learn';
+const lang = langOf(Astro.url);
+const L = {
+  en: { goal: 'Your goal', model: 'Ask the model', q: 'Does it want', q2: 'a tool?', yes: 'yes', no: 'no', run: 'Run the tool', add: 'add the result to the messages', end: 'Show the answer', alt: 'The goal goes to the model. If it wants a tool, your code runs the tool, adds the result to the messages and asks the model again. If not, its text is the answer.' },
+  tr: { goal: 'Hedefin', model: 'Modele sor', q: 'Araç', q2: 'istiyor mu?', yes: 'evet', no: 'hayır', run: 'Aracı çalıştır', add: 'sonucu mesajlara ekle', end: 'Cevabı göster', alt: 'Hedef modele gider. Model araç isterse kodun aracı çalıştırır, sonucu mesajlara ekler ve modele tekrar sorar. İstemezse yazdığı metin cevaptır.' },
+}[lang];
+---
+<figure class="flow">
+  <svg viewBox="0 0 360 330" role="img" aria-label={L.alt}>
+    <path d="M100 42v26m-5-6 5 6 5-6M100 112v28m-5-6 5 6 5-6M100 228v36m-5-6 5 6 5-6" />
+    <path class="back" d="M160 184h46m-6-5 6 5-6 5M280 160V90H166m6-5-6 5 6 5" />
+    <rect x="35" y="6" width="130" height="36" rx="18" /><text x="100" y="29">{L.goal}</text>
+    <rect class="hot" x="35" y="70" width="130" height="42" rx="10" /><text x="100" y="96">{L.model}</text>
+    <path class="q" d="M100 141 160 184 100 227 40 184Z" /><text x="100" y="181">{L.q}</text><text x="100" y="198">{L.q2}</text>
+    <rect class="code" x="208" y="161" width="144" height="46" rx="10" /><text x="280" y="189">{L.run}</text>
+    <rect x="35" y="266" width="130" height="42" rx="10" /><text x="100" y="292">{L.end}</text>
+    <text class="s" x="182" y="176">{L.yes}</text><text class="s" x="124" y="250">{L.no}</text>
+    <text class="s" x="262" y="80">{L.add}</text>
+  </svg>
+</figure>
+
+<style>
+  .flow { border: 1px solid var(--rule); border-radius: 14px; background: var(--surface); padding: 1.2rem; }
+  svg { display: block; width: 100%; max-width: 27rem; margin: auto; }
+  rect, .q { fill: var(--bg); stroke: var(--muted); stroke-width: 1.5; }
+  .hot { fill: var(--accent-soft); stroke: var(--accent); }
+  .code { stroke: var(--ok); stroke-width: 2; }
+  path { fill: none; stroke: var(--ink-soft); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .back { stroke: var(--ok); }
+  text { font: 600 13.5px var(--font-sans); fill: var(--ink); text-anchor: middle; }
+  .s { font-weight: 400; font-size: 12px; fill: var(--ink-soft); }
+</style>

@@ -1,0 +1,86 @@
+---
+title: Agent nedir?
+description: Sohbet botu mu, iş akışı mı, agent mı? Kafa karışıklığının çoğunu gideren üç resim.
+goal: “yapay zekâ agent’ı” diye tanıtılan bir ürüne bakıp gerçekten agent olup olmadığını, nedeniyle birlikte söyleyebileceksin.
+order: 1
+minutes: 8
+code: false
+checked: 2026-12-24
+sources:
+  - { label: "Anthropic: Building effective agents (İngilizce)", url: "https://www.anthropic.com/engineering/building-effective-agents" }
+---
+
+Bugünlerde her ürün sayfasında “agent” yazıyor, çoğu zaman altından sıradan bir sohbet penceresi çıkıyor. O yüzden sınayabileceğin bir tanımla başlayalım:
+
+> Agent, **sıradaki adımı bir dil modelinin seçtiği** programdır. Hedefe ulaşana kadar araçları kullanarak ilerler.
+
+Üç parçası var: bir model, birkaç araç (tool) ve bir döngü. Bu kursta üçünü de yapacaksın, hem de 100 satırdan az Python ile.
+
+## Bir modeli kullanmanın üç yolu
+
+<Kinds />
+
+Üçü de aynı türden bir model kullanır. Fark, **sırada ne olacağına kimin karar verdiğinde**:
+
+- **Sohbet botu (chatbot):** Sırada bir şey yok. Sen sorarsın, o yazıyla cevap verir.
+- **İş akışı (workflow):** Kararı *sen* önceden, kod yazarken verdin. Önce özetle, sonra çevir, sonra gönder. Model bu adımların bazılarını yapar.
+- **Agent:** Kararı *model* çalışırken verir. Son sonuca bakar ve şimdi ne yapacağını seçer.
+
+## Günlük hayattan: akşam yemeği hazırlamak
+
+Eve aç geldin.
+
+- **Yemek kitabı** menemenin nasıl yapıldığını anlatır. Dolabında ne olduğunu bilmez. Bu, sohbet botu.
+- **Hazır yemek kutusu** numaralı adımlarla gelir. Tam o yemeği istiyorsan her seferinde işe yarar. Bu, iş akışı.
+- **Yemek yapmayı bilen arkadaşın** dolabı açar, biber olmadığını görür, başka ne çıkar diye bakar ve seni tek bir şey almaya markete yollar. Bu, agent.
+
+En esneği arkadaşın. En yavaşı, en pahalısı ve seni şaşırtabilecek tek kişi de o. Bu alışveriş gerçek; 10. derste ona geri döneceğiz.
+
+## Çalışırken izle
+
+Örnekte adım adım ilerle. Modelin, kimsenin yazmadığı bir şeye karar verdiği anı bulmaya çalış.
+
+<AgentLoop />
+
+İki şeye dikkat et:
+
+1. **Model mutfağına hiç dokunmuyor.** Yapabildiği tek şey yazı yazmak. Bir araç *ister*, çalıştırıp çalıştırmamaya senin kodun karar verir.
+2. **“Biber yoksa listeye ekle” diye bir kural yok.** Sen bir hedef verdin. Tarifi evdeki malzemeyle model karşılaştırdı.
+
+<Box type="new" title="Buradaki “model” ne?">
+Büyük dil modeli (LLM), çok büyük miktarda yazıdan “sırada ne gelir?” sorusunu tahmin etmeyi öğrenmiş bir programdır. Meğer bu, soru cevaplamaya, kod yazmaya ve birazdan göreceğin gibi “şimdi şu aracı kullanmak istiyorum” demeye yetiyormuş. ChatGPT, Claude ve Gemini böyle modellerin üstüne kurulu uygulamalardır. Bu kursta küçük bir modeli kendi bilgisayarında çalıştıracaksın.
+</Box>
+
+## Agent mı, değil mi?
+
+Cevapları açmadan önce biraz düşün.
+
+**A.** Bir internet mağazasının formu. Gelen her mesajı bir modelle “iade”, “kargo” ya da “diğer” diye ayırıyor, sonra ilgili kişiye iletiyor.
+
+<Box type="answer">
+**İş akışı.** Yol hep aynı: ayır, sonra ilet. Model bir adımı yapıyor ama sıradaki adımı hiç seçmiyor.
+</Box>
+
+**B.** Dosyaları okuyan, testleri çalıştıran, birinin kaldığını görünce başka bir dosyayı açıp yeniden deneyen bir kodlama asistanı.
+
+<Box type="answer">
+**Agent.** Kalan testten sonra ne yapacağı, okuduklarına bağlı. O adımları kimse önceden yazamazdı.
+</Box>
+
+**C.** Bir belgeye bakarak şirketin izin kurallarıyla ilgili soruları cevaplayan bir sohbet penceresi.
+
+<Box type="answer">
+**Sohbet botu.** Faydalı ama adım atmıyor. Kalan izin gününe bakıp talebi de oluşturabilseydi ve bunu ne zaman yapacağını kendisi seçseydi, agent olma yoluna girerdi.
+</Box>
+
+## Her zaman agent mı lazım?
+
+Hayır. Adımları yazabiliyorsan yaz. İş akışı daha ucuz, daha hızlı ve test etmesi daha kolaydır. Anthropic’in rehberi de aynı şeyi öneriyor: işe yarayan en basit çözümle başla, özgürlüğü ancak iş gerektirince ekle.
+
+Agent’a uygun işlerde adımları **önceden bilemezsin**, sonucu **kontrol edebilirsin** ve hatayı **geri alabilirsin**. Alışveriş listesi buna çok uygun.
+
+<Quiz items={[
+  { q: 'İş akışı ile agent arasındaki asıl fark ne?', options: ['Agent’lar daha büyük model kullanır', 'Agent’ta sıradaki adımı model seçer', 'İş akışları araç kullanamaz'], answer: 1, why: 'İkisi de aynı modeli ve aynı araçları kullanabilir. Soru, yolu kimin seçtiği.' },
+  { q: 'Model evde hangi malzemelerin olduğunu öğrenmek istiyor. Ne yapar?', options: ['Malzeme dosyasını açar', 'İnternette arar', 'Bir araç ister, onu senin kodun çalıştırır'], answer: 2, why: 'Model yalnızca yazı üretir. Gerçekten olan her şeyi senin kodun yapar.' },
+  { q: 'Her gece aynı raporu aynı e-postaya çeviriyorsun. Ne yaparsın?', options: ['İş akışı', 'Agent'], answer: 0, why: 'Adımları biliyorsun, öyleyse yaz. Hem daha ucuz hem daha güvenilir olur.' },
+]} />

@@ -1,0 +1,144 @@
+---
+title: The agent loop
+description: Put the model in a loop and it can plan its own steps. This is the whole secret of an agent.
+goal: you have a kitchen agent that reads a recipe, checks the pantry and writes a shopping list by itself.
+order: 4
+minutes: 20
+checked: 2026-12-24
+sources:
+  - { label: "Anthropic: Building effective agents", url: "https://www.anthropic.com/engineering/building-effective-agents" }
+  - { label: "Ollama docs: Tool calling", url: "https://docs.ollama.com/capabilities/tool-calling" }
+---
+
+In lesson 3 the model asked for one tool, we ran it, and the program ended. That is enough for “how many eggs do I have?”. It is not enough for “I want to cook menemen, put whatever is missing on my shopping list”. For that you need a recipe, then the pantry, then a comparison, then the list.
+
+You could write those steps yourself. But then tomorrow’s question needs different steps. Instead, we let the model choose the next step, and **keep asking until it has nothing left to do**.
+
+## The everyday picture
+
+Think of a friend helping you on the phone while you stand in the kitchen. They can’t see or touch anything. They say “read me the recipe”, you read it. “What’s in the fridge?”, you look. “Write peppers on the list”, you write. When they say “that’s it, you’re ready”, you hang up.
+
+Your friend is the model. You are the code. The phone call is the loop.
+
+<AgentLoop />
+
+## The picture as a flow chart
+
+<Loop />
+
+Everything an agent does is in those few boxes. Bigger agents have more tools and more safety checks, but they have the same loop.
+
+## The code
+
+Create a file called `agent.py` next to the earlier ones and paste this in. It looks long, but most of it is the kitchen: the data and three small functions. The agent itself is the last part.
+
+<CodeFile file="agent.py" />
+
+Run it:
+
+<Terminal cmd="uv run agent.py" output={`[1] get_recipe({'dish': 'menemen'}) -> {'dish': 'menemen', 'needs': ['eggs', 'tomatoes', 'peppers']}
+[2] list_pantry({}) -> {'eggs': '4', 'tomatoes': '3', 'onions': '1', 'rice': '500 g'}
+[3] add_to_shopping_list({'item': 'peppers'}) -> {'shopping_list': ['peppers']}
+You have eggs and tomatoes. I added peppers to your shopping list.`} />
+
+Your output will not match word for word. The model may check the pantry first, ask for two tools in one step, or phrase the answer differently. That is normal: **you gave it a goal, not a script**.
+
+## How it works, piece by piece
+
+### 1. The tools
+
+<CodeFile file="agent.py" from="def get_recipe" to="def add_to_shopping_list" />
+
+A plain function. Two details matter to the model:
+
+- **The docstring** (the text in triple quotes) is what the model reads to decide *when* to use the tool. Vague text gives you a confused agent.
+- **The error is an answer, not a crash.** If the model asks for pizza, it reads “No recipe for pizza. Known dishes: menemen, tomato rice” and can try something else.
+
+### 2. Running a tool safely
+
+<CodeFile file="agent.py" from="def run_tool" to="# ---- The agent" />
+
+The model only sends us a name and some arguments, as text. It can misspell a name or forget an argument. `run_tool` looks the name up in our own `TOOLS` list, so **nothing outside that list can ever run**, and it turns every mistake into text the model can read.
+
+<Box type="new" title="What does **arguments mean?">
+`arguments` is a dictionary such as `{"dish": "menemen"}`. The two stars unpack it, so `get_recipe(**arguments)` is the same as writing `get_recipe(dish="menemen")`.
+</Box>
+
+### 3. The loop
+
+<CodeFile file="agent.py" from="def run_agent" to="if __name__" />
+
+Read it next to the flow chart:
+
+1. `messages` is the agent’s memory. The model remembers nothing between calls, so we send the whole conversation every time.
+2. `chat(...)` asks the model and hands it the list of tools.
+3. If there are no `tool_calls`, the text is the answer and we are done.
+4. Otherwise we run each tool, add the result to `messages`, and go round again.
+5. `MAX_STEPS` is the emergency brake. A confused model can ask for the same tool forever, and this stops it after 8 rounds.
+
+<Box type="tip">
+Print `messages` at the end of the loop once and read it from top to bottom. Seeing the full conversation teaches more about agents than any diagram.
+</Box>
+
+<Box type="claude" title="for a cloud model instead of a local one">
+The loop is the same; only the field names change. This file reuses the tools from `agent.py`:
+
+<CodeFile file="agent_claude.py" />
+
+Run it with `uv run --with anthropic agent_claude.py`. You need an [API key](https://platform.claude.com/) in the `ANTHROPIC_API_KEY` environment variable, and calls cost money. Never paste a key into your code. This version is tested against a stand-in for the API, not the live service.
+</Box>
+
+## Change it yourself
+
+**Your turn:** peppers were on sale and you bought them. Give the agent a tool that takes something *off* the shopping list. Start from this and fill in the blanks:
+
+```python
+def remove_from_shopping_list(item: str) -> dict:
+    """_____"""
+    if item in SHOPPING:
+        _____
+    return {"shopping_list": SHOPPING}
+```
+
+Then try the goal “Add milk and bread to my list, then take bread off again.”
+
+<Box type="hint">
+A Python list has a `.remove(...)` method. And writing a function is not enough: how does the agent find out that it exists? Look for the place where the other three are listed.
+</Box>
+
+<Box type="answer">
+```python
+def remove_from_shopping_list(item: str) -> dict:
+    """Remove one ingredient from the shopping list, for example because it was bought.
+
+    Args:
+        item: The ingredient to remove
+    """
+    if item in SHOPPING:
+        SHOPPING.remove(item)
+    return {"shopping_list": SHOPPING}
+
+
+TOOLS = {f.__name__: f for f in [
+    list_pantry, get_recipe, add_to_shopping_list, remove_from_shopping_list,
+]}
+```
+
+Then change the goal in the last line of the file. The loop did not change at all. That is why this design scales: new ability, new function.
+</Box>
+
+## When it doesn’t work
+
+| What you see | What to do |
+|---|---|
+| `Failed to connect to Ollama` | Ollama isn’t running. Open the app, or run `ollama serve` in a second terminal. |
+| `model "qwen3:4b" not found` | Download it first: `ollama pull qwen3:4b`. |
+| It answers without using any tool | Small models do this sometimes. Run it again, make the docstrings clearer, or try a bigger model such as `qwen3:8b`. |
+| `Stopped: too many steps.` | The model went in circles. Look at the printed lines: which result did it not understand? |
+| It is very slow | The first run loads the model into memory. After that, speed depends on your computer. |
+
+<Quiz items={[
+  { q: 'What ends the loop when everything goes well?', options: ['The model says “done” in its text', 'The model replies without asking for a tool', 'All tools were used once'], answer: 1, why: 'We never look for a magic word. No tool request means that the reply is the answer.' },
+  { q: 'Who runs get_recipe?', options: ['The model', 'Ollama', 'Our Python code'], answer: 2, why: 'The model only sends a name and arguments. Our code decides whether and how to run it.' },
+  { q: 'From lesson 1: what makes this an agent and not a workflow?', options: ['It uses a local model', 'The model chooses the next step', 'It has more than one tool'], answer: 1, why: 'A workflow can use tools too. The difference is who picks the path.' },
+]} />

@@ -1,0 +1,114 @@
+---
+title: Give the model one tool
+description: The model can’t see your pantry. Give it a function it may ask for, and it can.
+goal: the model asks for a Python function of yours and answers with real data instead of guessing.
+order: 3
+minutes: 15
+checked: 2026-12-24
+sources:
+  - { label: "Ollama docs: Tool calling", url: "https://docs.ollama.com/capabilities/tool-calling" }
+---
+
+Ask the model from lesson 2 “How many eggs do I have?”. It can’t know. At best it says so; at worst it makes up a number. We’ll fix that with a **tool**: a function in our program that the model is allowed to ask for.
+
+## The everyday picture
+
+You call a restaurant and ask whether they still have baklava. The person on the phone doesn’t know, so they shout to the kitchen: “How many baklavas left?” The kitchen shouts back “Four!”, and you hear “Yes, we have four.”
+
+The person on the phone is the model. The kitchen is your code. **The person on the phone never walks into the kitchen.**
+
+<Sequence actors={['You', 'Model', 'Your code']} steps={[
+  { from: 0, to: 1, text: 'How many eggs do I have?' },
+  { from: 1, to: 2, text: 'list_pantry()', code: true },
+  { from: 2, to: 2, text: 'runs the function' },
+  { from: 2, to: 1, text: 'eggs: 4, tomatoes: 3 …' },
+  { from: 1, to: 0, text: 'You have 4 eggs.' },
+]} caption="One tool call, there and back. In the code, your program also carries the messages between you and the model." />
+
+## The code
+
+Save this as `one_tool.py` in the `kitchen` folder:
+
+<CodeFile file="one_tool.py" />
+
+<Terminal cmd="uv run one_tool.py" output={`The model asks for: list_pantry {}
+You have 4 eggs.`} />
+
+## How it works, piece by piece
+
+### 1. A function with a description
+
+<CodeFile file="one_tool.py" from="def list_pantry" to="messages = [" />
+
+This is ordinary Python. The text in triple quotes is called a **docstring**. For people it is documentation. For the model it is the only clue to what the tool does, so write it as if you were explaining it to a new colleague.
+
+### 2. The offer
+
+`tools=[list_pantry]` hands the function to the Ollama library. The library does **not** send your code to the model. It sends a small description, roughly this:
+
+```json
+{
+  "name": "list_pantry",
+  "description": "List every ingredient in the pantry with its amount.",
+  "parameters": { "type": "object", "properties": {} }
+}
+```
+
+Name, description, parameters. Remember these three; they come back in lesson 6, because MCP uses the same three.
+
+<Box type="new" title="What is JSON?">
+JSON is a way to write data as text, so that different programs can read it. It looks almost like a Python dictionary: names and values in curly brackets, lists in square brackets. It’s what programs use to talk to each other.
+</Box>
+
+### 3. The request
+
+The model’s first reply contains no sentence for you. It contains `tool_calls`: the name of a tool and its arguments. At this moment **nothing has been run yet**. That is the most important line in this lesson, because it means your code always has the last word.
+
+### 4. The result
+
+We call `list_pantry()` ourselves and add the result to the conversation with the role `tool`. Then we ask the model again. Now the answer is right there in the messages.
+
+## Change it yourself
+
+Give the program a second question that needs an **argument**. Add this tool, and ask “Do I have enough eggs for 6 people if each eats 2?”
+
+```python
+def multiply(a: int, b: int) -> int:
+    """Multiply two whole numbers."""
+    return a * b
+```
+
+Offer both tools, and make sure the *right* function runs. At the moment the code always runs `list_pantry`, whatever the model asks for.
+
+<Box type="hint">
+`call.function.name` is the name as text. You need a way to get from a name to a function. A dictionary can do that: `{"list_pantry": list_pantry, ...}`. And `**` unpacks the arguments.
+</Box>
+
+<Box type="answer">
+```python
+TOOLS = {"list_pantry": list_pantry, "multiply": multiply}
+
+response = chat(model=MODEL, messages=messages, tools=list(TOOLS.values()))
+messages.append(response.message)
+
+for call in response.message.tool_calls or []:
+    result = TOOLS[call.function.name](**call.function.arguments)
+    messages.append({"role": "tool", "tool_name": call.function.name, "content": str(result)})
+```
+
+You may see the model ask for only one of the two tools and then stop short, because our program only goes round once. That’s exactly the problem the next lesson solves.
+</Box>
+
+## When it doesn’t work
+
+| What you see | What to do |
+|---|---|
+| No “The model asks for” line | The model answered without the tool. Run it again, or ask more directly: “Look in my pantry: how many eggs?” |
+| `does not support tools` | You’re using a model that can’t call tools. Go back to `qwen3:4b`. |
+| The number is wrong | Print `messages` before the second `chat`. Is the tool result in there? |
+
+<Quiz items={[
+  { q: 'What does the model send when it wants a tool?', options: ['Python code to run', 'A tool name and arguments', 'The finished result'], answer: 1, why: 'Just a request, written as data. Your code decides what to do with it.' },
+  { q: 'The model never uses your tool. What do you check first?', options: ['The docstring', 'The variable names inside the function', 'The Python version'], answer: 0, why: 'The model can’t see the code inside. It chooses by name, description and parameters.' },
+  { q: 'Which role does a tool result have in messages?', options: ['user', 'system', 'tool'], answer: 2, why: 'That way the model can tell the result apart from what you said.' },
+]} />

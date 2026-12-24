@@ -1,0 +1,99 @@
+---
+title: Agent’ın sunucunla buluşuyor
+description: Agent’ın içindeki araçların yerine MCP sunucusunu koy. Döngü olduğu gibi kalıyor.
+goal: kendi agent’ın, hakkında hiçbir şey bilmediği bir MCP sunucusunun araçlarını bulup kullanacak.
+order: 8
+minutes: 20
+checked: 2026-12-24
+sources:
+  - { label: "MCP Python SDK (İngilizce)", url: "https://github.com/modelcontextprotocol/python-sdk" }
+  - { label: "Ollama Python kütüphanesi (İngilizce)", url: "https://github.com/ollama/ollama-python" }
+---
+
+Araçları içinde olan bir agent’ın (4. ders) ve aynı araçları sunan bir sunucun (6. ders) var. Şimdi araçları agent’ın **içinden çıkarıp** ikisini birbirine bağlıyoruz. Bitirdiğinde, 7. derste kullandığın şeyin iki tarafını da kendin yapmış olacaksın.
+
+## Günlük hayattan bir benzetme
+
+Telefondaki arkadaşın şimdiye kadar mutfağını ezbere biliyordu. Artık her görüşmeye “orada neler yapabiliyorsun?” diye başlıyor ve ne cevap verirsen onunla çalışıyor. Böyle bir arkadaş *her* mutfakta yardım edebilir.
+
+<Sequence actors={['Model', 'Agent’ın', 'Mutfak sunucusu']} steps={[
+  { from: 1, to: 2, text: 'Hangi araçların var?' },
+  { from: 2, to: 1, text: 'üç araç' },
+  { from: 1, to: 0, text: 'hedef + araçlar' },
+  { from: 0, to: 1, text: 'get_recipe("menemen")', code: true },
+  { from: 1, to: 2, text: 'get_recipe çalıştır' },
+  { from: 2, to: 1, text: 'yumurta, domates, biber' },
+  { from: 1, to: 0, text: 'işte sonuç' },
+]} caption="Agent’ın ortada duruyor. Son dört adım, model cevabı bulana kadar tekrarlanır." />
+
+## Kod
+
+Bunu `server.py` dosyasının yanına `agent_mcp.py` adıyla kaydet:
+
+<CodeFile file="agent_mcp.py" />
+
+<Terminal cmd="uv run agent_mcp.py" output={"[1] get_recipe({'dish': 'menemen'}) -> [\n  \"eggs\",\n  \"tomatoes\",\n  \"peppers\"\n]\n[2] list_pantry({}) -> {\n  \"eggs\": \"4\",\n  ...\n}\n[3] add_to_shopping_list({'item': 'peppers'}) -> [\n  \"peppers\"\n]\nYou have eggs and tomatoes. I added peppers to your shopping list."} />
+
+`server.py` dosyasını senin başlatmana gerek yok. Claude Desktop’ın yaptığı gibi, onu agent başlatıyor.
+
+## Nasıl çalışıyor: yalnızca üç şey değişti
+
+`agent.py` ile `agent_mcp.py` dosyalarını yan yana koy. `PANTRY`, `RECIPES` ve bütün araç fonksiyonları gitti. Döngü aynı. Yeni olanlar şunlar:
+
+### 1. Bağlantı
+
+<CodeFile file="agent_mcp.py" from="# How to start our server" to="def to_ollama" />
+
+Önceki dersteki ayar dosyasıyla aynı fikir: bir komut ve argümanları. `async with Client(server)` sunucuyu başlatır, blok bitince de durdurur.
+
+### 2. Küçük bir çevirmen
+
+<CodeFile file="agent_mcp.py" from="def to_ollama" to="def to_text" />
+
+MCP de Ollama da bir aracı isim, açıklama ve parametrelerle anlatır. Yalnızca biraz farklı kutulara koyarlar.
+
+### 3. Hattın ucundan çağırmak
+
+`run_tool(...)` yerine artık `await kitchen.call_tool(name, arguments)` yazıyoruz. Sunucu bir hata bildirirse `to_text` başına `ERROR:` koyar, böylece model bir şeyin ters gittiğini anlar.
+
+<Box type="new" title="async ve await ne?">
+Başka bir programla konuşmak beklemek demektir. `await`, programın cevap beklediği yerleri işaretler ve bu arada başka iş yapmasına izin verir. Şimdilik şu kadarı yeter: bekleyen fonksiyonlar `async def` ile yazılır, `await` ile çağrılır, her şey `asyncio.run(...)` ile başlatılır.
+</Box>
+
+## Şimdi sen değiştir: MCP’nin kendini kanıtladığı an
+
+Agent’ın “Elimdekilerle ne pişirebilirim?” sorusunu cevaplayamıyor, çünkü hangi tariflerin olduğunu görmesinin bir yolu yok.
+
+Ona bu beceriyi, son satırdaki hedef dışında **`agent_mcp.py` dosyasına dokunmadan** kazandır.
+
+<Box type="hint">
+Agent her başladığında araçları sunucuya soruyor. Öyleyse yeni araç nereye ait? Ne döndürmeli, docstring’inde ne yazmalı?
+</Box>
+
+<Box type="answer">
+`server.py` içine:
+
+```python
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
+def list_recipes() -> dict[str, list[str]]:
+    """List all known dishes with the ingredients each one needs."""
+    return RECIPES
+```
+
+Hedefi “What could I cook with what I have? Don’t buy anything.” yap (Elimdekilerle ne pişirebilirim? Hiçbir şey satın alma.) ve agent’ı çalıştır. Yeni aracı kendisi bulur. Yeniden başlatınca Claude Desktop da bulur. **Tek değişiklik, bütün uygulamalar.**
+</Box>
+
+## Çalışmazsa
+
+| Gördüğün | Yapman gereken |
+|---|---|
+| “Connection closed” ya da başta uzun bir bekleme | Sunucu başlamamış. `uv run server.py` çalıştır: hata yazıyorsa önce onu düzelt. |
+| `No module named 'mcp'` | `python agent_mcp.py` çalıştırmışsın. `uv run agent_mcp.py` kullan. |
+| Listede biber zaten var | Liste artık `shopping.json` içinde saklanıyor. Sıfırdan başlamak için dosyayı sil. |
+| Agent araçlardan yalnızca birini kullanıyor | 4. dersteki önerilere bak: daha net docstring’ler ya da daha büyük bir model. |
+
+<Quiz items={[
+  { q: 'agent_mcp.py hangi araçların olduğunu nereden biliyor?', options: ['Dosyada yazıyorlar', 'Model biliyor', 'Başlarken sunucuya soruyor'], answer: 2, why: 'Bunu list_tools() yapıyor. Yeni bir araç bu yüzden agent’ı değiştirmeden çalışıyor.' },
+  { q: 'agent.py dosyasından ne aynı kaldı?', options: ['Döngü', 'Araç fonksiyonları', 'Bağlantı'], answer: 0, why: 'Sor, çalıştır, sonucu ekle, yeniden sor, bir de adım sınırı. Agent’ın kalbi, araçlarının nerede durduğuna bağlı değil.' },
+  { q: 'Bu derste MCP host kim?', options: ['Ollama', 'Senin agent’ın', 'server.py'], answer: 1, why: 'İçinde tek bir client olan küçük bir host’u az önce kendin yazdın.' },
+]} />

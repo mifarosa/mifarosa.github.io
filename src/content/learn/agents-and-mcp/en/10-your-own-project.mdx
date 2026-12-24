@@ -1,0 +1,103 @@
+---
+title: Your own project
+description: Leave the kitchen. Pick an idea that’s small enough to finish, and build it.
+goal: you have a one-page plan for your own MCP server or agent, and you know the first step.
+order: 10
+minutes: 15
+code: false
+checked: 2026-12-24
+sources:
+  - { label: "Anthropic: Building effective agents", url: "https://www.anthropic.com/engineering/building-effective-agents" }
+  - { label: "MCP: Example servers", url: "https://modelcontextprotocol.io/examples" }
+---
+
+You’ve built a tool, a loop, a server, an agent that uses it, a safety gate and tests. What’s left is the part that makes it stick: building something **you** want to use.
+
+## First question: do you need an agent at all?
+
+Go through these from top to bottom and stop at the first “yes”.
+
+<Cards items={[
+  { title: 'No model', text: 'Can a normal program or a formula do it? Then use that.' },
+  { title: 'One call', text: 'Is one good question to a model enough? Like lesson 2.' },
+  { title: 'Workflow', text: 'Can you write the steps down? Then write them in code.' },
+  { title: 'MCP server only', text: 'Do you just want your data in Claude or VS Code? Then lesson 6 and 7 are enough.' },
+  { title: 'Agent', text: 'Steps can’t be predicted, results can be checked, mistakes undone.', hot: true },
+]} />
+
+Many good projects stop at the **fourth box**. The app brings a strong model and a finished loop, and you bring the thing only you have: your data.
+
+## Ideas that fit into a weekend
+
+| Idea | First two tools | Watch out for |
+|---|---|---|
+| Bookshelf | `search_books`, `add_book` | Two editions of the same book |
+| Study cards | `next_card`, `mark_answer` | Who decides whether an answer is right? |
+| Plant diary | `list_plants`, `log_watering` | Dates: always write them as 2026-12-24 |
+| Notes folder | `search_notes`, `read_note` | Only allow files from that one folder |
+| Expenses | `add_expense`, `month_summary` | Do the sums in Python, not in the model |
+
+The same pattern each time: **one tool that reads, one that writes**. Start with the one that reads.
+
+## Your one-page plan
+
+Copy this and fill it in before you write any code:
+
+```text
+What for?            I want to ask ________ and get ________.
+Who uses it?         [ ] Claude / VS Code (server only)   [ ] my own agent
+Tool 1 (reads):      name ________   when should the model use it? ________
+Tool 2 (writes):     name ________   how do I undo it? ________
+Where is the data?   ________
+What must not happen? ________
+I’m done when:       I ask “________” and the answer is right.
+```
+
+<Box type="hint">
+Stuck? Here’s one filled in. *What for:* I want to ask “which plants need water today?” and get a list. *Who:* Claude Desktop, server only. *Tool 1:* `list_plants`, when the question is about any plant; returns name and last watering. *Tool 2:* `log_watering(plant)`, undo by removing the last line. *Data:* `plants.json`. *Must not happen:* the diary gets deleted. *Done when:* I ask “who needs water?” and it matches the windowsill.
+</Box>
+
+## In which order to build
+
+1. Copy `server.py`, rename it and keep **one** tool that reads.
+2. Try it in the Inspector until the result looks right.
+3. Connect it to an app and ask a real question.
+4. Improve the docstring. You’ll do this more often than you think.
+5. Only now add the tool that writes, and a test for it.
+6. Need your own agent? Point `agent_safe.py` at the new server.
+
+## Good tools, in five lines
+
+- One tool, one job. Two verbs in the name mean two tools.
+- The docstring says **when** to use it, not just what it does.
+- Return only what the model needs. A thousand lines make it slower and more confused.
+- Errors say what would have worked.
+- Arithmetic, dates and sorting belong in Python.
+
+## Where to go next
+
+- **Share it over the network:** the same server can run over HTTP with `uv run mcp run server.py --transport streamable-http`. On your own computer that’s fine for trying it out. Before other people can reach it, it needs a login and encryption.
+- **Look at other servers:** the [official examples](https://modelcontextprotocol.io/examples) are short enough to read. You now know every part of them.
+- **Bigger models:** the loop from lesson 4 works with cloud models too. See the Claude box there.
+
+## The words, one last time
+
+| Word | In one sentence |
+|---|---|
+| Model (LLM) | Writes text, one piece at a time; can’t do anything by itself. |
+| Tool | A function the model may ask for. |
+| Tool call | The model’s request: a name and arguments. |
+| Agent | A model that picks its next step in a loop, with tools, until the goal is reached. |
+| Workflow | Steps you fixed in code, some of them done by a model. |
+| MCP | The open standard between AI apps and tools. |
+| Host | The app with the model in it. |
+| Client | The part of the host that talks to one server. |
+| Server | The program that offers tools, resources and prompts. |
+| stdio | Host and server on one computer, talking through text input and output. |
+| Prompt injection | Instructions from a stranger, hidden in something the model reads. |
+
+<Quiz items={[
+  { q: 'You want to ask Claude Desktop about your own notes. What do you build?', options: ['An agent with its own loop', 'An MCP server', 'A new model'], answer: 1, why: 'Claude Desktop already has the model and the loop. Your notes are what’s missing.' },
+  { q: 'Which tool do you build first?', options: ['The one that reads', 'The one that writes', 'All at once'], answer: 0, why: 'It’s useful right away and can’t break anything.' },
+  { q: 'Your expense agent adds up the month wrongly. What’s the best fix?', options: ['Ask it to be more careful', 'Let a Python tool do the sum', 'Raise MAX_STEPS'], answer: 1, why: 'Models are good with language. Python is good with numbers. Give each its own job.' },
+]} />

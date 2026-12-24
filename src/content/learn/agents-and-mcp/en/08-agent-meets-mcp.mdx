@@ -1,0 +1,99 @@
+---
+title: Your agent meets your server
+description: Replace the built-in tools of your agent with the MCP server. The loop stays the same.
+goal: your own agent finds and uses the tools of an MCP server it knows nothing about.
+order: 8
+minutes: 20
+checked: 2026-12-24
+sources:
+  - { label: "MCP Python SDK", url: "https://github.com/modelcontextprotocol/python-sdk" }
+  - { label: "Ollama Python library", url: "https://github.com/ollama/ollama-python" }
+---
+
+You have an agent with built-in tools (lesson 4) and a server that offers the same tools (lesson 6). Now we take the tools **out** of the agent and connect the two. When you’re done, you’ve built both sides of what you used in lesson 7.
+
+## The everyday picture
+
+So far your friend on the phone knew your kitchen by heart. Now they start every call with “what can you do over there?” and work with whatever you answer. That friend can help in *any* kitchen.
+
+<Sequence actors={['Model', 'Your agent', 'Kitchen server']} steps={[
+  { from: 1, to: 2, text: 'What tools do you have?' },
+  { from: 2, to: 1, text: 'three tools' },
+  { from: 1, to: 0, text: 'goal + tools' },
+  { from: 0, to: 1, text: 'get_recipe("menemen")', code: true },
+  { from: 1, to: 2, text: 'Run get_recipe' },
+  { from: 2, to: 1, text: 'eggs, tomatoes, peppers' },
+  { from: 1, to: 0, text: 'here’s the result' },
+]} caption="Your agent sits in the middle. The last four steps repeat until the model has its answer." />
+
+## The code
+
+Save this as `agent_mcp.py`, next to `server.py`:
+
+<CodeFile file="agent_mcp.py" />
+
+<Terminal cmd="uv run agent_mcp.py" output={"[1] get_recipe({'dish': 'menemen'}) -> [\n  \"eggs\",\n  \"tomatoes\",\n  \"peppers\"\n]\n[2] list_pantry({}) -> {\n  \"eggs\": \"4\",\n  ...\n}\n[3] add_to_shopping_list({'item': 'peppers'}) -> [\n  \"peppers\"\n]\nYou have eggs and tomatoes. I added peppers to your shopping list."} />
+
+You don’t start `server.py` yourself. The agent does that, just as Claude Desktop did.
+
+## How it works: only three things changed
+
+Put `agent.py` and `agent_mcp.py` side by side. `PANTRY`, `RECIPES` and all the tool functions are gone. The loop is the same. New are:
+
+### 1. The connection
+
+<CodeFile file="agent_mcp.py" from="# How to start our server" to="def to_ollama" />
+
+The same idea as the config file in lesson 7: a command and its arguments. `async with Client(server)` starts the server, and stops it at the end of the block.
+
+### 2. A small translator
+
+<CodeFile file="agent_mcp.py" from="def to_ollama" to="def to_text" />
+
+MCP and Ollama both describe a tool with a name, a description and parameters. They just put them in slightly different boxes.
+
+### 3. Calling over the wire
+
+Instead of `run_tool(...)` we now write `await kitchen.call_tool(name, arguments)`. If the server reports an error, `to_text` puts `ERROR:` in front, so the model can tell that something went wrong.
+
+<Box type="new" title="What are async and await?">
+Talking to another program means waiting. `await` marks the places where the program waits for an answer, and lets it do other work in the meantime. For now this is enough: functions that wait are written with `async def`, called with `await`, and the whole thing is started with `asyncio.run(...)`.
+</Box>
+
+## Change it yourself: the moment MCP pays off
+
+Your agent can’t answer “What could I cook with what I have?”, because it has no way to see which recipes exist.
+
+Give it that ability **without touching `agent_mcp.py`** except for the goal in the last line.
+
+<Box type="hint">
+The agent asks the server for its tools every time it starts. So where does the new tool belong? What should it return, and what should its docstring say?
+</Box>
+
+<Box type="answer">
+In `server.py`:
+
+```python
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
+def list_recipes() -> dict[str, list[str]]:
+    """List all known dishes with the ingredients each one needs."""
+    return RECIPES
+```
+
+Change the goal to “What could I cook with what I have? Don’t buy anything.” and run the agent. It finds the new tool on its own. So does Claude Desktop after a restart. **One change, every app.**
+</Box>
+
+## When it doesn’t work
+
+| What you see | What to do |
+|---|---|
+| “Connection closed” or a long wait at the start | The server didn’t start. Run `uv run server.py`: if it prints an error, fix that first. |
+| `No module named 'mcp'` | You ran `python agent_mcp.py`. Use `uv run agent_mcp.py`. |
+| The list already contains peppers | It’s saved in `shopping.json` now. Delete the file to start fresh. |
+| The agent uses only one of the tools | See the tips in lesson 4: clearer docstrings, or a bigger model. |
+
+<Quiz items={[
+  { q: 'How does agent_mcp.py know which tools exist?', options: ['They’re listed in the file', 'The model knows them', 'It asks the server when it starts'], answer: 2, why: 'That’s list_tools(). It’s why a new tool works without changing the agent.' },
+  { q: 'What stayed the same from agent.py?', options: ['The loop', 'The tool functions', 'The connection'], answer: 0, why: 'Ask, run, add the result, ask again, with a step limit. The heart of an agent doesn’t depend on where its tools live.' },
+  { q: 'In this lesson, who is the MCP host?', options: ['Ollama', 'Your agent', 'server.py'], answer: 1, why: 'You just wrote a small host yourself, with one client in it.' },
+]} />

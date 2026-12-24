@@ -1,0 +1,9 @@
+---
+import LessonPage from '../../../components/learn/LessonPage.astro';
+import { lessons, slugOf } from '../../../data/learn';
+
+export async function getStaticPaths() {
+  return (await lessons('en')).map((lesson) => ({ params: { slug: slugOf(lesson) }, props: { lesson } }));
+}
+---
+<LessonPage lang="en" lesson={Astro.props.lesson} />

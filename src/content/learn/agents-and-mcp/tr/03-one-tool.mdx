@@ -1,0 +1,114 @@
+---
+title: Modele tek bir araç ver
+description: Model evdeki malzemeyi göremez. İsteyebileceği bir fonksiyon verirsen görebilir.
+goal: model senin bir Python fonksiyonunu isteyecek ve tahmin yürütmek yerine gerçek veriyle cevap verecek.
+order: 3
+minutes: 15
+checked: 2026-12-24
+sources:
+  - { label: "Ollama belgeleri: Tool calling (İngilizce)", url: "https://docs.ollama.com/capabilities/tool-calling" }
+---
+
+Önceki dersteki modele “Kaç yumurtam var?” diye sor. Bilemez. En iyi ihtimalle bilmediğini söyler, en kötü ihtimalle bir sayı uydurur. Bunu bir **araç (tool)** ile düzelteceğiz: programımızda duran ve modelin isteyebileceği bir fonksiyon.
+
+## Günlük hayattan bir benzetme
+
+Bir lokantayı arayıp baklava kalıp kalmadığını soruyorsun. Telefondaki kişi bilmiyor, mutfağa sesleniyor: “Kaç baklava kaldı?” Mutfaktan “Dört!” diye bağırıyorlar, sen de “Evet, dört tane var” cevabını duyuyorsun.
+
+Telefondaki kişi model. Mutfak senin kodun. **Telefondaki kişi mutfağa hiç girmiyor.**
+
+<Sequence actors={['Sen', 'Model', 'Senin kodun']} steps={[
+  { from: 0, to: 1, text: 'Kaç yumurtam var?' },
+  { from: 1, to: 2, text: 'list_pantry()', code: true },
+  { from: 2, to: 2, text: 'fonksiyonu çalıştırır' },
+  { from: 2, to: 1, text: 'yumurta: 4, domates: 3 …' },
+  { from: 1, to: 0, text: '4 yumurtan var.' },
+]} caption="Tek bir araç çağrısı, gidiş ve dönüş. Kodda, seninle model arasındaki mesajları da programın taşır." />
+
+## Kod
+
+Bunu `kitchen` klasörüne `one_tool.py` adıyla kaydet:
+
+<CodeFile file="one_tool.py" />
+
+<Terminal cmd="uv run one_tool.py" output={`The model asks for: list_pantry {}
+You have 4 eggs.`} />
+
+## Nasıl çalışıyor, parça parça
+
+### 1. Açıklaması olan bir fonksiyon
+
+<CodeFile file="one_tool.py" from="def list_pantry" to="messages = [" />
+
+Bu sıradan bir Python fonksiyonu. Üç tırnak içindeki yazıya **docstring** denir. İnsanlar için belgedir. Model içinse aracın ne yaptığına dair neredeyse tek ipucudur. O yüzden işe yeni başlayan birine anlatır gibi yaz.
+
+### 2. Teklif
+
+`tools=[list_pantry]`, fonksiyonu Ollama kütüphanesine verir. Kütüphane kodunu modele **göndermez**. Küçük bir açıklama gönderir, aşağı yukarı şöyle:
+
+```json
+{
+  "name": "list_pantry",
+  "description": "List every ingredient in the pantry with its amount.",
+  "parameters": { "type": "object", "properties": {} }
+}
+```
+
+İsim, açıklama, parametreler. Bu üçünü aklında tut; 6. derste geri gelecekler, çünkü MCP de aynı üçünü kullanır.
+
+<Box type="new" title="JSON nedir?">
+JSON, farklı programlar okuyabilsin diye veriyi yazı olarak ifade etmenin bir yolu. Python sözlüğüne çok benzer: süslü parantez içinde isimler ve değerler, köşeli parantez içinde listeler. Programlar birbiriyle çoğunlukla böyle konuşur.
+</Box>
+
+### 3. İstek
+
+Modelin ilk cevabında sana yazılmış bir cümle yoktur. Onun yerine `tool_calls` vardır: bir araç adı ve argümanları. Bu noktada **henüz hiçbir şey çalışmadı**. Dersin en önemli cümlesi bu, çünkü son sözü her zaman senin kodunun söylediği anlamına geliyor.
+
+### 4. Sonuç
+
+`list_pantry()` fonksiyonunu biz çağırır, sonucu `tool` rolüyle konuşmaya ekleriz. Sonra modele yeniden sorarız. Artık cevap mesajların içinde duruyor.
+
+## Şimdi sen değiştir
+
+Programa **argüman** isteyen ikinci bir araç ver. Şunu ekle ve “Do I have enough eggs for 6 people if each eats 2?” diye sor (6 kişi ikişer tane yerse yumurtam yeter mi?).
+
+```python
+def multiply(a: int, b: int) -> int:
+    """Multiply two whole numbers."""
+    return a * b
+```
+
+İki aracı da modele sun ve *doğru* fonksiyonun çalıştığından emin ol. Şu anki kod, model ne isterse istesin hep `list_pantry` çalıştırıyor.
+
+<Box type="hint">
+`call.function.name`, aracın adını yazı olarak verir. Bir isimden fonksiyona ulaşmanın yolu lazım. Bir sözlük bunu yapabilir: `{"list_pantry": list_pantry, ...}`. Argümanları açmak için de `**` var.
+</Box>
+
+<Box type="answer">
+```python
+TOOLS = {"list_pantry": list_pantry, "multiply": multiply}
+
+response = chat(model=MODEL, messages=messages, tools=list(TOOLS.values()))
+messages.append(response.message)
+
+for call in response.message.tool_calls or []:
+    result = TOOLS[call.function.name](**call.function.arguments)
+    messages.append({"role": "tool", "tool_name": call.function.name, "content": str(result)})
+```
+
+Model iki araçtan yalnızca birini isteyip yarıda kalabilir, çünkü programımız tek tur atıyor. Sonraki ders tam olarak bu sorunu çözüyor.
+</Box>
+
+## Çalışmazsa
+
+| Gördüğün | Yapman gereken |
+|---|---|
+| “The model asks for” satırı yok | Model aracı kullanmadan cevap vermiş. Tekrar çalıştır ya da daha açık sor: “Look in my pantry: how many eggs?” |
+| `does not support tools` | Araç kullanamayan bir model seçmişsin. `qwen3:4b` modeline dön. |
+| Sayı yanlış | İkinci `chat` çağrısından önce `messages` listesini yazdır. Aracın sonucu içinde mi? |
+
+<Quiz items={[
+  { q: 'Model bir araç istediğinde ne gönderir?', options: ['Çalıştırılacak Python kodu', 'Araç adı ve argümanlar', 'Hazır sonuç'], answer: 1, why: 'Yalnızca veri olarak yazılmış bir istek. Onunla ne yapılacağına senin kodun karar verir.' },
+  { q: 'Model aracını hiç kullanmıyor. İlk neye bakarsın?', options: ['Docstring’e', 'Fonksiyonun içindeki değişken adlarına', 'Python sürümüne'], answer: 0, why: 'Model fonksiyonun içini göremez. İsme, açıklamaya ve parametrelere bakarak seçer.' },
+  { q: 'Araç sonucu messages listesine hangi rolle girer?', options: ['user', 'system', 'tool'], answer: 2, why: 'Böylece model, sonucu senin söylediklerinden ayırabilir.' },
+]} />

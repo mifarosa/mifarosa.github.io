@@ -1,0 +1,25 @@
+---
+// A row of boxes. `arrows` joins them into a path; otherwise they are things to compare.
+interface Props { items: { title: string; text: string; hot?: boolean }[]; arrows?: boolean; caption?: string }
+const { items, arrows = false, caption } = Astro.props;
+---
+<figure>
+  <div class:list={['cards', { arrows, stack: items.length > 4 }]}>
+    {items.map((i) => <div class:list={{ hot: i.hot }}><strong>{i.title}</strong><span>{i.text}</span></div>)}
+  </div>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<style>
+  .cards { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.9rem; }
+  .arrows { gap: 2rem; }
+  .stack { grid-auto-flow: row; gap: 0.5rem; }
+  .cards > div { position: relative; border: 1px solid var(--rule); border-radius: 12px; background: var(--surface); padding: 0.85rem 1rem; display: grid; gap: 0.25rem; align-content: start; }
+  .cards > .hot { border-color: var(--accent); background: var(--accent-soft); }
+  span { overflow-wrap: anywhere; font-size: 0.94rem; color: var(--ink-soft); line-height: 1.45; }
+  .arrows > div:not(:last-child)::after { content: '→'; position: absolute; right: -1.65rem; top: 50%; translate: 0 -50%; font-size: 1.2rem; color: var(--ink-soft); }
+  @media (max-width: 700px) {
+    .cards { grid-auto-flow: row; }
+    .arrows > div:not(:last-child)::after { content: '↓'; right: auto; left: 50%; top: auto; bottom: -1.95rem; translate: -50% 0; }
+  }
+</style>

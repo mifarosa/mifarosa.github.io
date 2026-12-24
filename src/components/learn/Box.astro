@@ -1,0 +1,27 @@
+---
+// tip and warn are always open; new, hint, answer and claude are folded so they never get in the way
+import { ui, langOf } from '../../data/learn';
+interface Props { type?: 'tip' | 'warn' | 'new' | 'hint' | 'answer' | 'claude'; title?: string }
+const { type = 'tip', title } = Astro.props;
+const t = ui[langOf(Astro.url)];
+const label = { tip: t.tip, warn: t.warn, new: t.isNew, hint: t.hint, answer: t.answer, claude: t.claude }[type];
+const open = type === 'tip' || type === 'warn';
+---
+{open ? (
+  <div class:list={['box', type]}><p class="label">{title ?? label}</p><div class="in"><slot /></div></div>
+) : (
+  <details class:list={['box', type]}><summary>{label}{title && <span>{title}</span>}</summary><div class="in"><slot /></div></details>
+)}
+
+<style>
+  .box { --tone: var(--info); border: 1px solid color-mix(in srgb, var(--tone) 35%, var(--rule)); background: color-mix(in srgb, var(--tone) 7%, var(--surface)); border-radius: 10px; margin: 1.25rem 0; max-width: var(--measure); }
+  div.box { padding: 0.8rem 1.1rem; }
+  .warn { --tone: var(--warn); }
+  .new, .claude { --tone: var(--ok); }
+  .hint, .answer { --tone: var(--muted); }
+  .label { font-weight: 700; color: var(--tone); margin: 0 0 0.2rem !important; }
+  summary { cursor: pointer; font-weight: 700; color: var(--tone); padding: 0.65rem 1.1rem; }
+  summary span { font-weight: 400; color: var(--ink-soft); margin-left: 0.5rem; }
+  details .in { padding: 0 1.1rem 0.9rem; }
+  .in > :global(:last-child) { margin-bottom: 0; }
+</style>

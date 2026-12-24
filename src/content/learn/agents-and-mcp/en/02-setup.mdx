@@ -1,0 +1,135 @@
+---
+title: Set up your computer
+description: Install two free programs, download a small model, and get your first answer from it.
+goal: a language model runs on your own computer and answers a Python program you wrote.
+order: 2
+minutes: 20
+checked: 2026-12-24
+sources:
+  - { label: "uv: Installation", url: "https://docs.astral.sh/uv/getting-started/installation/" }
+  - { label: "Ollama: README and downloads", url: "https://github.com/ollama/ollama" }
+---
+
+We need two programs:
+
+<Cards items={[
+  { title: 'Ollama', text: 'Runs language models on your own computer. No account, no API key, and your questions stay with you.' },
+  { title: 'uv', text: 'Installs Python and the libraries we use, in one step, without touching the rest of your system.' },
+]} />
+
+**What you need:** Windows 10 or newer, macOS 14 or newer, or Linux. Plan for about 10 GB of free disk space and 8 GB of memory; more memory makes it more comfortable. A graphics card helps but isn’t required.
+
+<Box type="new" title="What is a terminal, and how do I open one?">
+The terminal is a window where you type commands instead of clicking.
+
+- **Windows:** press the Windows key, type `PowerShell`, press Enter.
+- **macOS:** press Cmd + Space, type `Terminal`, press Enter.
+- **Linux:** usually Ctrl + Alt + T.
+
+Type or paste a command and press Enter. If nothing seems to happen, wait: when the line where you can type comes back, the command is finished. The boxes marked “Terminal” in this course are always meant for this window.
+</Box>
+
+## 1. Install Ollama
+
+Download it from [ollama.com/download](https://ollama.com/download) and open it once. On Linux, use this command:
+
+<Terminal cmd="curl -fsSL https://ollama.com/install.sh | sh" />
+
+Now download the model. This takes a while the first time, because it is a few gigabytes.
+
+<Terminal cmd="ollama pull qwen3:4b" />
+
+<Box type="new" title="What does qwen3:4b mean?">
+`qwen3` is the name of a family of open models. `4b` means about 4 billion parameters, the numbers the model learned. Bigger usually means smarter, but also slower and hungrier for memory. This one is small enough for most laptops and it can use tools, which not every model can.
+</Box>
+
+## 2. Install uv
+
+On **macOS and Linux**:
+
+<Terminal cmd="curl -LsSf https://astral.sh/uv/install.sh | sh" />
+
+On **Windows**, in PowerShell:
+
+<Terminal cmd={'powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"'} />
+
+**Close the terminal and open a new one**, otherwise it won’t find the new command. Then check:
+
+<Terminal cmd="uv --version" output="uv 0.11.32" />
+
+Any recent version is fine.
+
+## 3. Create the project
+
+These three commands create a folder, go into it and install the two libraries we use:
+
+<Terminal cmd={`uv init --bare --python 3.12 kitchen
+cd kitchen
+uv add "mcp[cli]==2.4.1" "ollama==0.6.5"`} />
+
+- `ollama` lets Python talk to the model.
+- `mcp` is for lesson 6. The `==` pins an exact version, so the code still works when newer versions come out.
+
+<Box type="tip">
+Everything in this course happens in the `kitchen` folder. When you open a new terminal later, go back there first with `cd kitchen` (or `cd` and the full path).
+</Box>
+
+## 4. Say hello
+
+Create a file called `hello.py` in the `kitchen` folder with this in it. Any code editor will do; if you don’t have one, [VS Code](https://code.visualstudio.com/) is free.
+
+<CodeFile file="hello.py" />
+
+<Terminal cmd="uv run hello.py" output="Hello! It's nice to meet you." />
+
+The first answer takes longer, because the model has to be loaded into memory. The wording changes from run to run.
+
+## How it works
+
+<Sequence actors={['hello.py', 'Ollama']} steps={[
+  { from: 0, to: 1, text: 'model + messages' },
+  { from: 1, to: 1, text: 'the model writes' },
+  { from: 1, to: 0, text: 'a new message' },
+]} caption="Ollama runs quietly in the background and waits for programs like ours." />
+
+- `chat(...)` sends one request and waits for the answer.
+- `messages` is a list, because a conversation has many turns. Each message has a **role** (who is speaking: `user`, `assistant`, `system`, and soon `tool`) and a **content** (what they say).
+
+Keep that list in mind. In lesson 4 it becomes the agent’s memory.
+
+<Box type="new" title="Reading the code as a first-timer">
+`from ollama import chat` borrows a ready-made function called `chat`. `MODEL = "qwen3:4b"` gives a name to a piece of text, so we can use it later. Square brackets make a **list**. Curly brackets make a **dictionary**: pairs of a name and a value, like a form that has been filled in. `print(...)` shows something on the screen.
+</Box>
+
+## Change it yourself
+
+Make the model answer like a grumpy chef. Don’t change the question; add a second message **before** it with the role `system`, which sets the rules for the whole conversation.
+
+<Box type="hint">
+The list now has two dictionaries, separated by a comma. The first one starts with `{"role": "system", "content": ...}`.
+</Box>
+
+<Box type="answer">
+```python
+messages=[
+    {"role": "system", "content": "You are a grumpy chef. Answer in one sentence."},
+    {"role": "user", "content": "Say hello in one short sentence."},
+],
+```
+</Box>
+
+## When it doesn’t work
+
+| What you see | What to do |
+|---|---|
+| `uv: command not found` or “not recognized” | Close the terminal and open a new one. |
+| `Failed to connect to Ollama` | Open the Ollama app, or run `ollama serve` in a second terminal and leave it open. |
+| `model "qwen3:4b" not found` | The download didn’t finish. Run `ollama pull qwen3:4b` again. |
+| `No such file` for `hello.py` | You’re in another folder, or the file was saved elsewhere. `cd` into `kitchen`. |
+| Very slow, or the computer freezes | Close other programs, or use the smaller `qwen3:1.7b`. It makes more mistakes with tools. |
+
+<Quiz items={[
+  { q: 'Where does the model run in this course?', options: ['On your own computer', 'On a server of the model maker', 'In the browser'], answer: 0, why: 'After the download you could even switch off your internet connection.' },
+  { q: 'Why is messages a list and not a single text?', options: ['Python requires it', 'It makes the answer faster', 'A conversation has several turns, each with a speaker'], answer: 2, why: 'Each entry has a role and a content. Later we’ll add tool results to the same list.' },
+  { q: 'From lesson 1: is hello.py an agent?', options: ['Yes', 'No'], answer: 1, why: 'One question, one answer, no tools and no steps. It is the smallest possible chatbot.' },
+]} />

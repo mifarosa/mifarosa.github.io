@@ -1,0 +1,88 @@
+---
+title: MCP nedir, neden var?
+description: Araçların şu an yalnızca kendi programında çalışıyor. MCP onları her yapay zekâ uygulamasına açar.
+goal: host, client ve sunucuyu bir peçeteye çizip aralarında ne gidip geldiğini anlatabileceksin.
+order: 5
+minutes: 10
+code: false
+checked: 2026-12-24
+sources:
+  - { label: "MCP: Mimariye genel bakış (İngilizce)", url: "https://modelcontextprotocol.io/docs/2026-07-28/learn/architecture" }
+  - { label: "MCP belirtimi 2026-07-28 (İngilizce)", url: "https://modelcontextprotocol.io/specification/2026-07-28" }
+  - { label: "MCP Python SDK (İngilizce)", url: "https://github.com/modelcontextprotocol/python-sdk" }
+---
+
+Mutfak agent’ın çalışıyor. Ama araçları `agent.py` dosyasının içinde yaşıyor. Aynı mutfağı Claude Desktop’ta, VS Code’da ya da bir arkadaşının agent’ında kullanmak istersen her biri için yeniden yazman gerekir.
+
+**Model Context Protocol (MCP)** bu sorunu çözüyor. Yapay zekâ uygulamalarının araçlarla ve verilerle nasıl konuşacağını belirleyen açık bir standart. Araçlarını bir kez, **MCP sunucusu (server)** olarak yazarsın; MCP konuşan her uygulama onları kullanabilir.
+
+<Plugs />
+
+## Günlük hayattan bir benzetme
+
+USB’yi düşün. Eskiden her yazıcının, farenin ve kameranın kendi fişi vardı. USB yazıcıyı daha iyi yapmadı. *Bağlantıyı* sıradanlaştırdı; artık her şey her şeye takılabiliyor. MCP bunu yapay zekâ uygulamaları için yapıyor.
+
+## Kim kimdir
+
+<HostMap />
+
+- **Host:** Kullanıcının konuştuğu uygulama. Model onun içindedir, neye izin verileceğine de o karar verir.
+- **Client (istemci):** Host’un MCP konuşan parçası. Her sunucu için bir tane bulunur.
+- **Server (sunucu):** Araç ve veri sunan program. Sonraki derste bunu yazacaksın.
+
+“Sunucu” deyince akla soğuk bir odadaki dev bir makine geliyor. Buradaki, kendi dizüstünde çalışabilen küçük bir Python dosyası.
+
+## Bir sunucu neler sunabilir
+
+<Cards items={[
+  { title: 'Araçlar (tools)', text: 'Yapılacak işler. Ne zaman kullanılacağına model karar verir. Örnek: add_to_shopping_list', hot: true },
+  { title: 'Kaynaklar (resources)', text: 'Okunacak şeyler. Ne zaman okunacağına uygulama karar verir. Örnek: güncel alışveriş listesi' },
+  { title: 'Hazır istekler (prompts)', text: 'Önceden yazılmış istekler. Ne zaman kullanılacağına kullanıcı karar verir. Örnek: “Şu yemeği planla”' },
+]} caption="Çoğu sunucu yalnızca araçlarla başlar, birçoğunun fazlasına hiç ihtiyacı olmaz." />
+
+Sorman gereken soru hep aynı: **bunu kim başlatmalı?** Model mi, uygulama mı, insan mı?
+
+## Aralarında ne gidip geliyor
+
+<Sequence actors={['Client', 'Sunucu']} steps={[
+  { from: 0, to: 1, text: 'Hangi araçların var?' },
+  { from: 1, to: 0, text: 'üç araç, açıklamalarıyla' },
+  { from: 0, to: 1, text: 'get_recipe çalıştır, dish = menemen' },
+  { from: 1, to: 0, text: 'yumurta, domates, biber' },
+]} caption="Protokolde bu isteklerin adı tools/list ve tools/call." />
+
+Dikkatli bak: isim, açıklama, parametreler, ardından bir çağrı ve bir sonuç. **3. dersteki alışverişin aynısı**, yalnızca bu kez iki ayrı program arasında. Yani nasıl çalıştığını zaten biliyorsun.
+
+## Bağlanmanın iki yolu
+
+<Cards items={[
+  { title: 'stdio: aynı bilgisayarda', text: 'Host sunucunu kendisi başlatır, yazı girişi ve çıkışı üzerinden konuşurlar. Ağ yok, giriş yapmak yok. Biz bunu kullanıyoruz.', hot: true },
+  { title: 'Streamable HTTP: ağ üzerinden', text: 'Sunucu bir yerde çalışır, birçok kişi ona bağlanır. Kullanıcı girişi ve herkese açık bir sitenin gerektirdiği bütün özen lazım.' },
+]} />
+
+<Box type="warn" title="Eski derslere dikkat">
+MCP 2026’da çok değişti. Güncel belirtimin tarihi **2026-07-28**. Açılıştaki tanışma adımı ve oturumlar kalktı, Python kütüphanesi de 1. sürümden 2. sürüme geçti. Bir ders `mcp` paketinden `FastMCP` alıyorsa 1. sürüm için yazılmıştır. Fikirler aynı, ama kod bizim kurduğumuz sürümle çalışmaz.
+</Box>
+
+## MCP agent değildir
+
+En sık karıştırılan nokta bu:
+
+- **Agent** karar verendir: model artı döngü.
+- **MCP**, araçlarına ulaşma yoludur.
+
+MCP olmadan agent yazabilirsin (4. ders), agent yazmadan da bir MCP sunucusu kullanabilirsin (7. ders). 8. derste ikisini birleştireceğiz.
+
+## Çiz bakalım
+
+Sayfadan iki dakika uzaklaş. Bir kâğıt al ve bakmadan şunu çiz: *Claude Desktop senin mutfak sunucunu ve bir takvim sunucusunu kullanıyor.* Host, client ve sunucuların adlarını yaz. Sonra karşılaştır.
+
+<Box type="answer">
+Bir büyük kutu: Claude Desktop, yani **host**. İçinde model ve **iki client**. Dışarıda iki **sunucu**: mutfak ve takvim. Her client’tan kendi sunucusuna birer çizgi. Tek client çizip iki çizgi çektiysen yukarıdaki şemaya bir daha bak: her sunucu için bir client var.
+</Box>
+
+<Quiz items={[
+  { q: 'MCP üzerinden üç araç sunan bir program yazdın. Ne yazmış oldun?', options: ['Host', 'Client', 'Sunucu'], answer: 2, why: 'Sunucular sunar. Host’lar, her sunucu için bir client üzerinden kullanır.' },
+  { q: 'Bir aracın ne zaman kullanılacağına kim karar verir?', options: ['Model', 'Sunucu', 'MCP belirtimi'], answer: 0, why: 'Model ister, host yine de hayır diyebilir. Kaynakları uygulama, hazır istekleri kullanıcı seçer.' },
+  { q: 'Hatırla (3. ders): bir aracı hangi üç bilgi tanımlar?', options: ['İsim, açıklama, parametreler', 'İsim, kod, sürüm', 'Host, client, sunucu'], answer: 0, why: 'MCP de aynı üçünü kullanıyor. Agent’ımıza bağlamak bu yüzden çok kısa sürecek.' },
+]} />

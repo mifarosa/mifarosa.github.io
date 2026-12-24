@@ -13,6 +13,7 @@ interface Props {
   description?: string;
   lang?: string;   // language of the page content, e.g. 'tr' for Turkish posts
   noindex?: boolean;  // keep the page out of search engines
+  alternates?: { lang: string; href: string }[];  // the same page in other languages
   track?: boolean;    // count visits with GoatCounter (off for the admin page)
 }
 
@@ -20,6 +21,7 @@ const {
   title,
   lang = 'en',
   noindex = false,
+  alternates = [],
   track = true,
   description = 'Mehmet Faruk Gül, Software Engineer at Huawei. Backend development with Java and Python, personal projects and writing.',
 } = Astro.props;
@@ -28,17 +30,20 @@ const fullTitle = title ? `${title} | ${profile.name}` : `${profile.name} | Soft
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 
+const sitePath = path.replace(/^\/tr(?=\/)/, '');   // Turkish pages belong to the same section
+
 // Site pages; the current one (or its section, e.g. a blog post) is highlighted
 const nav = [
   { href: '/', icon: 'home' as const, label: 'Home' },
   { href: '/cv', icon: 'cv' as const, label: 'CV' },
   { href: '/projects', icon: 'projects' as const, label: 'Projects' },
   { href: '/skills', icon: 'skills' as const, label: 'Skills' },
+  { href: '/learn', icon: 'learn' as const, label: 'Learn' },
   { href: '/activity', icon: 'activity' as const, label: 'Activity' },
   { href: '/games', icon: 'games' as const, label: 'Games' },
   { href: '/blog', icon: 'blog' as const, label: 'Blog' },
   { href: '/unfiltered', icon: 'unfiltered' as const, label: 'Unfiltered' },
-].map((n) => ({ ...n, current: n.href === '/' ? path === '/' : path === n.href || path.startsWith(`${n.href}/`) }));
+].map((n) => ({ ...n, current: n.href === '/' ? path === '/' : sitePath === n.href || sitePath.startsWith(`${n.href}/`) }));
 
 const year = new Date().getFullYear();
 
@@ -58,6 +63,7 @@ const apps = (await getCollection('projects'))
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
+    {alternates.map((a) => <link rel="alternate" hreflang={a.lang} href={new URL(a.href, Astro.site)} />)}
     {noindex && <meta name="robots" content="noindex, nofollow" />}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />

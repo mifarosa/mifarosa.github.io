@@ -1,0 +1,128 @@
+---
+title: Build your MCP server
+description: Turn the kitchen into a real MCP server and try it in the official testing tool.
+goal: your own MCP server runs, and you’ve called its tools by hand in the MCP Inspector.
+order: 6
+minutes: 25
+checked: 2026-12-24
+sources:
+  - { label: "MCP Python SDK", url: "https://github.com/modelcontextprotocol/python-sdk" }
+  - { label: "MCP Inspector", url: "https://github.com/modelcontextprotocol/inspector" }
+---
+
+You already have the kitchen functions. To make them a server, you mostly add one line above each: `@mcp.tool()`. No model is involved in this lesson. A server doesn’t think; it offers.
+
+## The everyday picture
+
+In lesson 4 the kitchen was in your house. Now you open a counter with a menu on the wall. Anyone who can read the menu can order. You don’t need to know who they are, and they don’t need to know how you cook.
+
+## The code
+
+Save this as `server.py` in the `kitchen` folder:
+
+<CodeFile file="server.py" />
+
+## How it works, piece by piece
+
+### 1. Tools
+
+<CodeFile file="server.py" from="@mcp.tool(annotations=ToolAnnotations(read_only_hint=True))" to="@mcp.tool()" />
+
+From your function, the library works out the three facts:
+
+- **name:** the function name
+- **description:** the docstring
+- **parameters:** the type hints, so `dish: str` becomes “a text called dish, required”
+
+`ToolError` is for mistakes the model can fix. The message goes to the model, so say what *would* work: “Known dishes: menemen, tomato rice”.
+
+`read_only_hint=True` tells the host “this only looks, it changes nothing”. Some apps use it to decide when to ask you. It is a **hint, not a lock**: a dishonest server could claim it too. Lesson 9 is about that.
+
+<Box type="new" title="What does the @ line do?">
+A line that starts with `@` above a function is a **decorator**. It wraps the function without changing the code inside. `@mcp.tool()` means “also put this function on the menu”.
+</Box>
+
+### 2. State that survives
+
+In `agent.py` the shopping list disappeared when the program ended. A server is started and stopped by other apps, so we save the list in `shopping.json`, right next to `server.py`.
+
+### 3. A resource and a prompt
+
+<CodeFile file="server.py" from="@mcp.resource" to="if __name__" />
+
+The **resource** has an address, `kitchen://shopping-list`, like a page on a website. The **prompt** is a ready-made request, so the user doesn’t have to type it each time.
+
+### 4. Starting
+
+`mcp.run()` starts the server in stdio mode: it waits for messages on its text input. If you run `uv run server.py` now, **nothing happens and nothing is printed**. That’s correct. It is waiting for a client. Stop it with Ctrl + C.
+
+<Box type="warn">
+Never use `print()` in a stdio server. The text output is the line to the client, and your message would land in the middle of the conversation. For debugging, use `print("...", file=sys.stderr)`.
+</Box>
+
+## Try it in the Inspector
+
+The **MCP Inspector** is a web page where you play the client by hand. It needs [Node.js](https://nodejs.org/) (install the current LTS version; an older 22 or 24 may be refused). You only need it for testing.
+
+<Terminal cmd="uv run mcp dev server.py" />
+
+Your browser opens. Then:
+
+1. Connect to the server.
+2. Open **Tools**. Your three tools are there, with your docstrings.
+3. Choose `get_recipe`, type `menemen`, and run it.
+
+<figure>
+  <img src="/learn/inspector-menemen.webp" width="1920" height="1500" loading="lazy" alt="MCP Inspector with the three kitchen tools in a list. get_recipe was run with menemen, and the result shows eggs, tomatoes and peppers." />
+  <figcaption>Our server in the MCP Inspector. The three tools come from the three functions.</figcaption>
+</figure>
+
+Now try `pizza`:
+
+<figure>
+  <img src="/learn/inspector-pizza.webp" width="1920" height="1500" loading="lazy" alt="MCP Inspector showing a tool error: No recipe for pizza. Known dishes: menemen, tomato rice." />
+  <figcaption>A good error message. A model that reads this knows what to try next.</figcaption>
+</figure>
+
+**Read your tools here as if you were the model.** You can’t see the code either. Would you know when to use each one?
+
+## Change it yourself
+
+Add a tool called `remove_from_shopping_list` to the server. You wrote it for the agent in lesson 4, so this time there’s no template. Two things are different: the list is in a file, and an unknown item should be an error the model can read.
+
+Restart the Inspector and test three cases: remove something that’s on the list, remove something that isn’t, and check the resource afterwards.
+
+<Box type="hint">
+Look at `add_to_shopping_list` for loading and saving, and at `get_recipe` for the error. Should this tool have `read_only_hint=True`?
+</Box>
+
+<Box type="answer">
+```python
+@mcp.tool()
+def remove_from_shopping_list(item: str) -> list[str]:
+    """Remove one ingredient from the shopping list, for example because it was bought."""
+    items = load_shopping()
+    if item not in items:
+        raise ToolError(f"{item} is not on the list. On the list: {', '.join(items) or 'nothing'}")
+    items.remove(item)
+    SHOPPING_FILE.write_text(json.dumps(items))
+    return items
+```
+
+No `read_only_hint`, because it changes something. Put it above the `if __name__` line.
+</Box>
+
+## When it doesn’t work
+
+| What you see | What to do |
+|---|---|
+| `uv run server.py` prints nothing | That’s right. It’s waiting for a client. Use the Inspector. |
+| `npx: command not found` | Install Node.js, then open a new terminal. |
+| `cannot import name 'MCPServer'` | An old version of `mcp` is installed. Run `uv add "mcp[cli]==2.4.1"`. |
+| Your new tool isn’t in the list | Stop the Inspector with Ctrl + C and start it again. Is there an `@mcp.tool()` above the function? |
+
+<Quiz items={[
+  { q: 'Where does the description in the Inspector come from?', options: ['From the docstring', 'From a separate file', 'The model writes it'], answer: 0, why: 'Name, docstring and type hints: the library builds the menu from your function.' },
+  { q: 'You start server.py and the terminal stays empty. What’s wrong?', options: ['The code crashed', 'Nothing, it’s waiting for a client', 'Ollama isn’t running'], answer: 1, why: 'A stdio server speaks only when a client asks. And it doesn’t need Ollama at all.' },
+  { q: 'From lesson 5: the shopping list as something to read is a …', options: ['tool', 'resource', 'prompt'], answer: 1, why: 'Resources are for reading, and the app decides when to load them.' },
+]} />

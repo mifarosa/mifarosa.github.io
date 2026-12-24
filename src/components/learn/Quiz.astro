@@ -1,0 +1,43 @@
+---
+import { ui, langOf } from '../../data/learn';
+interface Props { items: { q: string; options: string[]; answer: number; why: string }[] }
+const { items } = Astro.props;
+const t = ui[langOf(Astro.url)];
+---
+<section class="quiz">
+  <h2>{t.quiz}</h2>
+  {items.map((item, n) => (
+    <fieldset data-answer={item.answer}>
+      <legend>{n + 1}. {item.q}</legend>
+      {item.options.map((o, i) => <button type="button" data-i={i}>{o}</button>)}
+      <p class="why" aria-live="polite" data-right={t.right} data-wrong={t.wrong} data-why={item.why}></p>
+    </fieldset>
+  ))}
+</section>
+
+<script>
+  document.querySelectorAll<HTMLFieldSetElement>('.quiz fieldset').forEach((f) => {
+    const why = f.querySelector<HTMLElement>('.why')!;
+    f.addEventListener('click', (e) => {
+      const b = (e.target as Element).closest<HTMLButtonElement>('button');
+      if (!b) return;
+      const ok = b.dataset.i === f.dataset.answer;
+      b.className = ok ? 'right' : 'wrong';
+      // A wrong pick does not give the answer away: the reader can try again
+      why.textContent = ok ? `${why.dataset.right} ${why.dataset.why}` : why.dataset.wrong!;
+      if (ok) f.querySelectorAll('button').forEach((x) => { x.disabled = true; });
+    });
+  });
+</script>
+
+<style>
+  .quiz { max-width: var(--measure); }
+  fieldset { border: 0; display: grid; gap: 0.45rem; margin-bottom: 1.75rem; }
+  legend { font-weight: 600; margin-bottom: 0.6rem; }
+  button { font: inherit; text-align: left; line-height: 1.45; padding: 0.55rem 0.9rem; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  button:hover:enabled { border-color: var(--accent); }
+  button:disabled { cursor: default; }
+  .right { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, var(--surface)); }
+  .wrong { border-color: var(--warn); background: color-mix(in srgb, var(--warn) 12%, var(--surface)); }
+  .why { min-height: 1.6em; margin: 0 !important; color: var(--ink-soft); }
+</style>

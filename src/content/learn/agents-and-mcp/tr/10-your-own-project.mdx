@@ -1,0 +1,103 @@
+---
+title: Kendi projen
+description: Mutfaktan çık. Bitirebileceğin kadar küçük bir fikir seç ve yap.
+goal: kendi MCP sunucun ya da agent’ın için tek sayfalık bir planın olacak ve ilk adımı bileceksin.
+order: 10
+minutes: 15
+code: false
+checked: 2026-12-24
+sources:
+  - { label: "Anthropic: Building effective agents (İngilizce)", url: "https://www.anthropic.com/engineering/building-effective-agents" }
+  - { label: "MCP: Örnek sunucular (İngilizce)", url: "https://modelcontextprotocol.io/examples" }
+---
+
+Bir araç, bir döngü, bir sunucu, onu kullanan bir agent, bir güvenlik kapısı ve testler yaptın. Geriye öğrendiklerini kalıcı yapacak kısım kaldı: **senin** kullanmak isteyeceğin bir şey yapmak.
+
+## İlk soru: agent sahiden lazım mı?
+
+Baştan sona sırayla bak ve ilk “evet”te dur.
+
+<Cards items={[
+  { title: 'Model yok', text: 'Sıradan bir program ya da bir formül yapabiliyor mu? O zaman onu kullan.' },
+  { title: 'Tek çağrı', text: 'Modele tek bir iyi soru yetiyor mu? 2. dersteki gibi.' },
+  { title: 'İş akışı', text: 'Adımları yazabiliyor musun? O zaman koda yaz.' },
+  { title: 'Yalnızca MCP sunucusu', text: 'Verini Claude’da ya da VS Code’da görmek yeterli mi? 6. ve 7. ders işini görür.' },
+  { title: 'Agent', text: 'Adımlar önceden bilinmiyor, sonuç kontrol edilebiliyor, hata geri alınabiliyor.', hot: true },
+]} />
+
+İyi projelerin çoğu **dördüncü kutuda** biter. Uygulama güçlü bir model ve hazır bir döngü getirir; sen de yalnızca sende olan şeyi, verini getirirsin.
+
+## Bir hafta sonuna sığan fikirler
+
+| Fikir | İlk iki araç | Dikkat et |
+|---|---|---|
+| Kitaplık | `search_books`, `add_book` | Aynı kitabın iki ayrı baskısı |
+| Çalışma kartları | `next_card`, `mark_answer` | Cevabın doğru olduğuna kim karar veriyor? |
+| Bitki günlüğü | `list_plants`, `log_watering` | Tarihleri hep 2026-12-24 biçiminde yaz |
+| Not klasörü | `search_notes`, `read_note` | Yalnızca o klasördeki dosyalara izin ver |
+| Harcamalar | `add_expense`, `month_summary` | Toplamayı model değil Python yapsın |
+
+Kalıp hep aynı: **biri okuyan, biri yazan iki araç**. Okuyanla başla.
+
+## Tek sayfalık planın
+
+Kod yazmaya başlamadan önce bunu kopyalayıp doldur:
+
+```text
+Ne için?              ________ diye sorup ________ almak istiyorum.
+Kim kullanacak?       [ ] Claude / VS Code (yalnızca sunucu)   [ ] kendi agent'ım
+1. araç (okur):       adı ________   model bunu ne zaman kullanmalı? ________
+2. araç (yazar):      adı ________   nasıl geri alırım? ________
+Veri nerede?          ________
+Ne olmamalı?          ________
+Ne zaman bitti derim: "________" diye soruyorum ve cevap doğru.
+```
+
+<Box type="hint">
+Takıldın mı? İşte doldurulmuş bir örnek. *Ne için:* “Bugün hangi bitkilerin suya ihtiyacı var?” diye sorup bir liste almak istiyorum. *Kim:* Claude Desktop, yalnızca sunucu. *1. araç:* `list_plants`, soru bitkilerle ilgiliyse; adını ve son sulama tarihini verir. *2. araç:* `log_watering(plant)`, son satır silinerek geri alınır. *Veri:* `plants.json`. *Olmamalı:* günlüğün silinmesi. *Bitti:* “Kimin suyu eksik?” diye soruyorum, cevap pencere önündekilerle uyuşuyor.
+</Box>
+
+## Hangi sırayla yapmalı
+
+1. `server.py` dosyasını kopyala, adını değiştir ve yalnızca okuyan **tek** bir araç bırak.
+2. Sonuç doğru görünene kadar Inspector’da dene.
+3. Bir uygulamaya bağla ve gerçek bir soru sor.
+4. Docstring’i iyileştir. Bunu sandığından daha sık yapacaksın.
+5. Yazan aracı ve onun testini ancak şimdi ekle.
+6. Kendi agent’ın mı lazım? `agent_safe.py` dosyasını yeni sunucuya yönlendir.
+
+## Beş satırda iyi araç
+
+- Bir araç, bir iş. Adında iki fiil varsa iki araç olmalı.
+- Docstring yalnızca ne yaptığını değil, **ne zaman** kullanılacağını da söyler.
+- Yalnızca modele gerekeni döndür. Bin satır onu hem yavaşlatır hem şaşırtır.
+- Hata mesajı neyin işe yarayacağını söyler.
+- Hesap, tarih ve sıralama Python’ın işidir.
+
+## Buradan sonra
+
+- **Ağ üzerinden paylaş:** Aynı sunucu HTTP üzerinden de çalışır: `uv run mcp run server.py --transport streamable-http`. Kendi bilgisayarında denemek için sorun yok. Başkaları ulaşmadan önce kullanıcı girişi ve şifreli bağlantı lazım.
+- **Başka sunucuları oku:** [Resmî örnekler](https://modelcontextprotocol.io/examples) okunacak kadar kısa. Artık her parçasını tanıyorsun.
+- **Daha büyük modeller:** 4. dersteki döngü buluttaki modellerle de çalışır. Oradaki Claude kutusuna bak.
+
+## Kelimeler, son bir kez
+
+| Kelime | Tek cümleyle |
+|---|---|
+| Model (LLM) | Parça parça yazı üretir; tek başına hiçbir şey yapamaz. |
+| Araç (tool) | Modelin isteyebileceği bir fonksiyon. |
+| Araç çağrısı (tool call) | Modelin isteği: bir isim ve argümanlar. |
+| Agent | Hedefe ulaşana kadar bir döngüde, araçlarla, sıradaki adımını seçen model. |
+| İş akışı (workflow) | Kodda senin sabitlediğin adımlar; bazılarını model yapar. |
+| MCP | Yapay zekâ uygulamaları ile araçlar arasındaki açık standart. |
+| Host | İçinde model olan uygulama. |
+| Client (istemci) | Host’un tek bir sunucuyla konuşan parçası. |
+| Sunucu (server) | Araç, kaynak ve hazır istek sunan program. |
+| stdio | Aynı bilgisayardaki host ve sunucunun yazı girişi ve çıkışı üzerinden konuşması. |
+| Prompt injection | Modelin okuduğu bir şeyin içine gizlenmiş, yabancıdan gelen talimat. |
+
+<Quiz items={[
+  { q: 'Claude Desktop’a kendi notların hakkında soru sormak istiyorsun. Ne yaparsın?', options: ['Kendi döngüsü olan bir agent', 'Bir MCP sunucusu', 'Yeni bir model'], answer: 1, why: 'Model ve döngü Claude Desktop’ta zaten var. Eksik olan senin notların.' },
+  { q: 'İlk hangi aracı yazarsın?', options: ['Okuyanı', 'Yazanı', 'Hepsini birden'], answer: 0, why: 'Hemen işe yarar ve hiçbir şeyi bozamaz.' },
+  { q: 'Harcama agent’ın ayın toplamını yanlış hesaplıyor. En iyi çözüm hangisi?', options: ['Daha dikkatli olmasını istemek', 'Toplamayı bir Python aracına yaptırmak', 'MAX_STEPS değerini artırmak'], answer: 1, why: 'Modeller dilde iyidir, Python sayılarda. Herkes kendi işini yapsın.' },
+]} />

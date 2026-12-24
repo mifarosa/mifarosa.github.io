@@ -1,0 +1,20 @@
+---
+import CopyButton from './CopyButton.astro';
+import { ui, langOf } from '../../data/learn';
+interface Props { cmd: string; output?: string }
+const { cmd, output } = Astro.props;
+const t = ui[langOf(Astro.url)];
+---
+<div class="term">
+  <div class="head"><span>{t.run}</span><CopyButton text={cmd} /></div>
+  <pre tabindex="0"><code>{cmd}</code></pre>
+  {output && <><p>{t.output}:</p><pre class="out" tabindex="0"><samp>{output}</samp></pre></>}
+</div>
+
+<style>
+  .term { border: 1px solid var(--rule); border-left: 4px solid var(--ok); border-radius: 10px; overflow: hidden; background: var(--surface); margin: 1.25rem 0; }
+  .head { display: flex; justify-content: space-between; align-items: center; padding: 0.35rem 0.6rem 0.35rem 1rem; font-size: 0.85rem; color: var(--muted); }
+  .term pre { border: 0 !important; border-radius: 0 !important; margin: 0 !important; padding: 0.2rem 1rem 0.9rem !important; font-size: 0.88rem; overflow-x: auto; }
+  .term p { margin: 0 !important; padding: 0.55rem 1rem 0.35rem; font-size: 0.85rem; color: var(--muted); border-top: 1px dashed var(--rule); }
+  samp { font-family: var(--font-mono); color: var(--ink-soft); font-size: 0.95em; }
+</style>
