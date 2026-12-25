@@ -20,6 +20,8 @@ npm run build    # static output in dist/
 | Blog posts (one Markdown file each) | `src/content/blog/` |
 | Course lessons (`/learn`; every lesson needs an `en` and a `tr` file with the same name) | `src/content/learn/` |
 | Code shown in the lessons, with tests (`cd examples/kitchen && uv run pytest`) | `examples/kitchen/` |
+| Share images (made during the build; which pages get one and what is on it) | `src/og/` |
+| RSS feed of the blog | `src/pages/rss.xml.ts` |
 | Page layout (sidebar, theme toggle) | `src/layouts/BaseLayout.astro` |
 | Reusable pieces (project item, section title) | `src/components/` |
 | Colours, fonts, light and dark themes | `src/styles/global.css` |

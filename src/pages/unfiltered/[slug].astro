@@ -15,7 +15,7 @@ const { date, photos, place, kind } = post.data;
 const title = place ? `${place}, ${longDate(date)}` : longDate(date);
 const description = post.body?.trim().slice(0, 150) || `${kinds[kind].label} photo from ${longDate(date)}.`;
 ---
-<BaseLayout title={title} description={description}>
+<BaseLayout title={title} description={description} image={{ src: photos[0].src, alt: photos[0].alt ?? title }}>
   <p><a href="/unfiltered">All photos</a></p>
   <article class="post">
     <div class="carousel" aria-roledescription="carousel" aria-label="Photos">

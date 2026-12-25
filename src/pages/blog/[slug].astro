@@ -13,7 +13,7 @@ const { Content } = await render(post);
 const { title, description, date, tags, lang, originalUrl } = post.data;
 const dateText = date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 ---
-<BaseLayout title={title} description={description} lang={lang}>
+<BaseLayout title={title} description={description} lang={lang} published={date}>
   <article>
     <p><a href="/blog" lang="en">All posts</a></p>
     <h1 class="post-title">{title}</h1>
