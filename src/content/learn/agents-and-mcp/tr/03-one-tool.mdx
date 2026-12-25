@@ -96,7 +96,7 @@ for call in response.message.tool_calls or []:
     messages.append({"role": "tool", "tool_name": call.function.name, "content": str(result)})
 ```
 
-Model iki araçtan yalnızca birini isteyip yarıda kalabilir, çünkü programımız tek tur atıyor. Sonraki ders tam olarak bu sorunu çözüyor.
+Model iki araçtan yalnızca birini isteyip gerisini kafadan hesaplayabilir, çünkü programımız tek tur atıyor. 6 kere 2’de tutar, zor hesaplarda kumardır. Sonraki ders tam olarak bu sorunu çözüyor.
 </Box>
 
 ## Çalışmazsa
@@ -104,7 +104,7 @@ Model iki araçtan yalnızca birini isteyip yarıda kalabilir, çünkü program�
 | Gördüğün | Yapman gereken |
 |---|---|
 | “The model asks for” satırı yok | Model aracı kullanmadan cevap vermiş. Tekrar çalıştır ya da daha açık sor: “Look in my pantry: how many eggs?” |
-| `does not support tools` | Araç kullanamayan bir model seçmişsin. `qwen3:4b` modeline dön. |
+| `does not support tools` | Araç kullanamayan bir model seçmişsin. `qwen3.5:2b` modeline dön. |
 | Sayı yanlış | İkinci `chat` çağrısından önce `messages` listesini yazdır. Aracın sonucu içinde mi? |
 
 <Quiz items={[

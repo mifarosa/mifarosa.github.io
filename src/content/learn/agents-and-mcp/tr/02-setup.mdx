@@ -35,12 +35,12 @@ Komutu yaz ya da yapıştır, sonra Enter’a bas. Hiçbir şey olmuyor gibi gö
 
 <Terminal cmd="curl -fsSL https://ollama.com/install.sh | sh" />
 
-Şimdi modeli indir. Boyutu birkaç gigabayt olduğu için ilk seferinde biraz sürer.
+Şimdi modeli indir. Boyutu 3 GB’a yakın olduğu için ilk seferinde biraz sürer.
 
-<Terminal cmd="ollama pull qwen3:4b" />
+<Terminal cmd="ollama pull qwen3.5:2b" />
 
-<Box type="new" title="qwen3:4b ne demek?">
-`qwen3`, açık bir model ailesinin adı. `4b` yaklaşık 4 milyar parametre demek; bunlar modelin öğrendiği sayılar. Büyük model genelde daha akıllıdır ama daha yavaştır ve daha çok bellek ister. Bu model çoğu dizüstü bilgisayara sığacak kadar küçük ve araç kullanabiliyor. Her model bunu yapamaz.
+<Box type="new" title="qwen3.5:2b ne demek?">
+`qwen3.5`, açık bir model ailesinin adı. `2b` yaklaşık 2 milyar parametre demek; bunlar modelin öğrendiği sayılar. Büyük model genelde daha akıllıdır ama daha yavaştır ve daha çok bellek ister. Bu model çoğu dizüstü bilgisayara sığacak kadar küçük ve araç kullanabiliyor. Her model bunu yapamaz.
 </Box>
 
 ## 2. uv’yi kur
@@ -80,7 +80,7 @@ Bu kurstaki her şey `kitchen` klasöründe geçiyor. Sonra yeni bir terminal a�
 
 <CodeFile file="hello.py" />
 
-<Terminal cmd="uv run hello.py" output="Hello! It's nice to meet you." />
+<Terminal cmd="uv run hello.py" output="Hello! I'm ready to help you with anything." />
 
 İlk cevap daha uzun sürer, çünkü modelin belleğe yüklenmesi gerekir. Cümle her çalıştırmada değişir.
 
@@ -94,11 +94,12 @@ Bu kurstaki her şey `kitchen` klasöründe geçiyor. Sonra yeni bir terminal a�
 
 - `chat(...)` tek bir istek gönderir ve cevabı bekler.
 - `messages` bir listedir, çünkü bir konuşmada birçok söz vardır. Her mesajın bir **rolü** (konuşan kim: `user`, `assistant`, `system`, yakında bir de `tool`) ve bir **içeriği** (ne dediği) olur.
+- `think=False` modelin sessizce düşünmesini kapatır. Bir merhaba için gereksiz: model tek bir kelimeyi bir dakika düşünebilir. 4. derste ise bu düşünmeye ihtiyacımız olacak ve açık bırakacağız.
 
 Bu listeyi aklında tut. 4. derste agent’ın hafızası olacak.
 
 <Box type="new" title="Kodu ilk kez okuyanlar için">
-`from ollama import chat`, `chat` adındaki hazır bir fonksiyonu ödünç alır. `MODEL = "qwen3:4b"` bir yazıya isim verir ki sonra kullanabilelim. Köşeli parantez bir **liste** yapar. Süslü parantez bir **sözlük (dictionary)** yapar: doldurulmuş bir form gibi, isim ve değer çiftleri. `print(...)` ekrana bir şey yazar.
+`from ollama import chat`, `chat` adındaki hazır bir fonksiyonu ödünç alır. `MODEL = "qwen3.5:2b"` bir yazıya isim verir ki sonra kullanabilelim. Köşeli parantez bir **liste** yapar. Süslü parantez bir **sözlük (dictionary)** yapar: doldurulmuş bir form gibi, isim ve değer çiftleri. `print(...)` ekrana bir şey yazar.
 </Box>
 
 ## Şimdi sen değiştir
@@ -124,9 +125,9 @@ messages=[
 |---|---|
 | `uv: command not found` ya da “not recognized” | Terminali kapatıp yenisini aç. |
 | `Failed to connect to Ollama` | Ollama uygulamasını aç ya da ikinci bir terminalde `ollama serve` çalıştırıp açık bırak. |
-| `model "qwen3:4b" not found` | İndirme tamamlanmamış. `ollama pull qwen3:4b` komutunu tekrar çalıştır. |
+| `model "qwen3.5:2b" not found` | İndirme tamamlanmamış. `ollama pull qwen3.5:2b` komutunu tekrar çalıştır. |
 | `hello.py` için `No such file` | Başka bir klasördesin ya da dosya başka yere kaydedilmiş. `cd` ile `kitchen` klasörüne geç. |
-| Çok yavaş ya da bilgisayar donuyor | Diğer programları kapat ya da daha küçük olan `qwen3:1.7b` modelini kullan. Araçlarda daha çok hata yapar. |
+| Çok yavaş ya da bilgisayar donuyor | Diğer programları kapat ya da daha küçük olan `qwen3.5:0.8b` modelini kullan. Araçlarda daha çok hata yapar. |
 
 <Quiz items={[
   { q: 'Bu kursta model nerede çalışıyor?', options: ['Kendi bilgisayarında', 'Modeli yapan şirketin sunucusunda', 'Tarayıcıda'], answer: 0, why: 'İndirdikten sonra internet bağlantını kapatsan bile çalışır.' },

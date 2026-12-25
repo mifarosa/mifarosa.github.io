@@ -35,12 +35,12 @@ Download it from [ollama.com/download](https://ollama.com/download) and open it 
 
 <Terminal cmd="curl -fsSL https://ollama.com/install.sh | sh" />
 
-Now download the model. This takes a while the first time, because it is a few gigabytes.
+Now download the model. This takes a while the first time, because it is almost 3 GB.
 
-<Terminal cmd="ollama pull qwen3:4b" />
+<Terminal cmd="ollama pull qwen3.5:2b" />
 
-<Box type="new" title="What does qwen3:4b mean?">
-`qwen3` is the name of a family of open models. `4b` means about 4 billion parameters, the numbers the model learned. Bigger usually means smarter, but also slower and hungrier for memory. This one is small enough for most laptops and it can use tools, which not every model can.
+<Box type="new" title="What does qwen3.5:2b mean?">
+`qwen3.5` is the name of a family of open models. `2b` means about 2 billion parameters, the numbers the model learned. Bigger usually means smarter, but also slower and hungrier for memory. This one is small enough for most laptops and it can use tools, which not every model can.
 </Box>
 
 ## 2. Install uv
@@ -80,7 +80,7 @@ Create a file called `hello.py` in the `kitchen` folder with this in it. Any cod
 
 <CodeFile file="hello.py" />
 
-<Terminal cmd="uv run hello.py" output="Hello! It's nice to meet you." />
+<Terminal cmd="uv run hello.py" output="Hello! I'm ready to help you with anything." />
 
 The first answer takes longer, because the model has to be loaded into memory. The wording changes from run to run.
 
@@ -94,11 +94,12 @@ The first answer takes longer, because the model has to be loaded into memory. T
 
 - `chat(...)` sends one request and waits for the answer.
 - `messages` is a list, because a conversation has many turns. Each message has a **role** (who is speaking: `user`, `assistant`, `system`, and soon `tool`) and a **content** (what they say).
+- `think=False` switches off the model’s silent reasoning. For a hello it’s a waste: the model can spend a minute thinking about one word. In lesson 4 we’ll need that reasoning and leave it on.
 
 Keep that list in mind. In lesson 4 it becomes the agent’s memory.
 
 <Box type="new" title="Reading the code as a first-timer">
-`from ollama import chat` borrows a ready-made function called `chat`. `MODEL = "qwen3:4b"` gives a name to a piece of text, so we can use it later. Square brackets make a **list**. Curly brackets make a **dictionary**: pairs of a name and a value, like a form that has been filled in. `print(...)` shows something on the screen.
+`from ollama import chat` borrows a ready-made function called `chat`. `MODEL = "qwen3.5:2b"` gives a name to a piece of text, so we can use it later. Square brackets make a **list**. Curly brackets make a **dictionary**: pairs of a name and a value, like a form that has been filled in. `print(...)` shows something on the screen.
 </Box>
 
 ## Change it yourself
@@ -124,9 +125,9 @@ messages=[
 |---|---|
 | `uv: command not found` or “not recognized” | Close the terminal and open a new one. |
 | `Failed to connect to Ollama` | Open the Ollama app, or run `ollama serve` in a second terminal and leave it open. |
-| `model "qwen3:4b" not found` | The download didn’t finish. Run `ollama pull qwen3:4b` again. |
+| `model "qwen3.5:2b" not found` | The download didn’t finish. Run `ollama pull qwen3.5:2b` again. |
 | `No such file` for `hello.py` | You’re in another folder, or the file was saved elsewhere. `cd` into `kitchen`. |
-| Very slow, or the computer freezes | Close other programs, or use the smaller `qwen3:1.7b`. It makes more mistakes with tools. |
+| Very slow, or the computer freezes | Close other programs, or use the smaller `qwen3.5:0.8b`. It makes more mistakes with tools. |
 
 <Quiz items={[
   { q: 'Where does the model run in this course?', options: ['On your own computer', 'On a server of the model maker', 'In the browser'], answer: 0, why: 'After the download you could even switch off your internet connection.' },

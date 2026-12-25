@@ -5,7 +5,7 @@ from pathlib import Path
 from mcp import Client, StdioServerParameters
 from ollama import AsyncClient
 
-MODEL = "qwen3:4b"
+MODEL = "qwen3.5:2b"
 MAX_STEPS = 8
 
 # Tools that may run without asking. We decide this, not the model and not the server

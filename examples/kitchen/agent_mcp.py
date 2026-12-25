@@ -5,7 +5,7 @@ from pathlib import Path
 from mcp import Client, StdioServerParameters
 from ollama import AsyncClient
 
-MODEL = "qwen3:4b"
+MODEL = "qwen3.5:2b"
 MAX_STEPS = 8
 
 # How to start our server: the same Python that runs this file, plus the path to server.py
