@@ -6,6 +6,7 @@ import { profile, contact } from '../data/profile';
 import ConsentBanner from '../components/ConsentBanner.astro';
 import NavIcon from '../components/NavIcon.astro';
 import Logo from '../components/Logo.astro';
+import { cardImage, cards } from '../og/cards';
 import { goatcounterUrl, gaMeasurementId } from '../data/analytics';
 
 interface Props {
@@ -14,6 +15,8 @@ interface Props {
   lang?: string;   // language of the page content, e.g. 'tr' for Turkish posts
   noindex?: boolean;  // keep the page out of search engines
   alternates?: { lang: string; href: string }[];  // the same page in other languages
+  image?: { src: string; alt: string };  // share image; by default the page's card from src/og/cards.ts
+  published?: Date;   // marks the page as an article
   track?: boolean;    // count visits with GoatCounter (off for the admin page)
 }
 
@@ -22,6 +25,8 @@ const {
   lang = 'en',
   noindex = false,
   alternates = [],
+  image,
+  published,
   track = true,
   description = 'Mehmet Faruk Gül, Software Engineer at Huawei. Backend development with Java and Python, personal projects and writing.',
 } = Astro.props;
@@ -29,6 +34,11 @@ const {
 const fullTitle = title ? `${title} | ${profile.name}` : `${profile.name} | Software Engineer`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+
+const card = (await cards()).get(path);
+const share = image ?? (card
+  ? { src: cardImage(path), alt: `${card.title}. ${card.text}` }
+  : { src: '/og-image.png', alt: 'mifarosa logo: a geometric rose' });
 
 const sitePath = path.replace(/^\/tr(?=\/)/, '');   // Turkish pages belong to the same section
 
@@ -67,19 +77,21 @@ const apps = (await getCollection('projects'))
     {noindex && <meta name="robots" content="noindex, nofollow" />}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="alternate" type="application/rss+xml" title="Blog" href="/rss.xml" />
     <link rel="manifest" href="/site.webmanifest" />
     <meta name="theme-color" content="#f7f8fa" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#14161b" media="(prefers-color-scheme: dark)" />
 
     <!-- Open Graph: link previews on LinkedIn, WhatsApp, etc. -->
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={published ? 'article' : 'website'} />
+    {published && <meta property="article:published_time" content={published.toISOString()} />}
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
-    <meta property="og:image" content={new URL('/og-image.png', Astro.site)} />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="mifarosa logo: a geometric rose" />
+    <meta property="og:image" content={new URL(share.src, Astro.site)} />
+    {!image && <meta property="og:image:width" content="1200" />}
+    {!image && <meta property="og:image:height" content="630" />}
+    <meta property="og:image:alt" content={share.alt} />
     <meta name="twitter:card" content="summary_large_image" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
